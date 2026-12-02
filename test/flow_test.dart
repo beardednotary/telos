@@ -16,6 +16,8 @@ import 'package:telos/services/plan_suggestion.dart';
 import 'package:telos/state/guild_controller.dart';
 import 'package:telos/theme/telos_theme.dart';
 
+import 'support/archive_fixtures.dart' show archiveRecord;
+
 Future<GuildController> bootController() async {
   SharedPreferences.setMockInitialValues({});
   final c = GuildController(Persistence());
@@ -43,8 +45,7 @@ void main() {
   _spireTests();
   _exhaustedSectorTests();
 
-  testWidgets('the run fades into its report rather than cutting',
-      (t) async {
+  testWidgets('the run fades into its report rather than cutting', (t) async {
     tallSurface(t);
     final c = await bootController();
     await t.pumpWidget(wrap(c, const Root()));
@@ -148,6 +149,8 @@ void main() {
   testWidgets('the report says when a contract is ready to claim', (t) async {
     tallSurface(t);
     final c = await bootController();
+    // Two earlier expeditions: this one opens the contract board.
+    c.g.log.addAll([archiveRecord(id: 'r-a'), archiveRecord(id: 'r-b')]);
     await c.startRun(
         sectorId: 'mosswood', intent: '', squad: ['a1'], minutes: 25);
     final run = c.active!;
@@ -165,6 +168,21 @@ void main() {
     await t.pumpAndSettle();
     expect(find.byKey(const Key('debrief-contracts')), findsOneWidget);
     expect(find.textContaining('ready to claim at camp'), findsOneWidget);
+    c.dispose();
+  });
+
+  testWidgets('the report keeps quiet about contracts before camp shows them',
+      (t) async {
+    tallSurface(t);
+    final c = await bootController();
+    await c.startRun(
+        sectorId: 'mosswood', intent: '', squad: ['a1'], minutes: 25);
+    c.g.contracts.first.progress = c.g.contracts.first.target;
+    final rec = (await c.finishRun(recalled: true))!;
+    await t.pumpWidget(wrap(c, DebriefScreen(record: rec)));
+    await t.pumpAndSettle();
+    expect(c.campStage, 1);
+    expect(find.byKey(const Key('debrief-contracts')), findsNothing);
     c.dispose();
   });
 

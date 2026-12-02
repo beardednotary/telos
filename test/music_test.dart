@@ -214,6 +214,10 @@ void main() {
     await c.finishRun(recalled: true);
     await c.dismissDebrief();
     await t.pumpAndSettle();
+    expect(find.byKey(const Key('music-offer')), findsNothing,
+        reason: 'the new-at-camp note comes first; one card at a time');
+    await t.tap(find.byKey(const Key('camp-news-close')));
+    await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('music-offer-yes')));
     await t.pumpAndSettle();
     expect(c.g.musicOn, isTrue);

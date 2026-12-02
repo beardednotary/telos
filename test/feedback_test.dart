@@ -41,6 +41,8 @@ void main() {
         sectorId: 'mosswood', intent: '', squad: ['a1'], minutes: 25);
     await c.finishRun(recalled: recalled);
     await c.dismissDebrief();
+    // Back at camp, the player reads any new-at-camp note first.
+    if (c.campNews != null) await c.closeCampNews();
   }
 
   group('cancels and recalls are counted', () {

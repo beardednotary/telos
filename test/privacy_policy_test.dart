@@ -134,6 +134,41 @@ void main() {
       expect(find.byType(SnackBar), findsNothing);
     });
 
+    testWidgets('rating opens the App Store at its review sheet', (t) async {
+      final c = await boot();
+      final opened = <Uri>[];
+      await mount(
+          t,
+          c,
+          BackupScreen(
+            files: MemoryBackupFiles(),
+            openStore: (uri) async {
+              opened.add(uri);
+              return true;
+            },
+          ));
+      await tap(t, find.text('Help & about'));
+      await tap(t, find.byKey(const Key('settings-rate')));
+      expect(opened.single.host, 'apps.apple.com');
+      expect(opened.single.path, '/app/id6814292949');
+      expect(opened.single.queryParameters['action'], 'write-review');
+      expect(find.byType(SnackBar), findsNothing);
+    });
+
+    testWidgets('a store that will not open says so', (t) async {
+      final c = await boot();
+      await mount(
+          t,
+          c,
+          BackupScreen(
+            files: MemoryBackupFiles(),
+            openStore: (_) async => false,
+          ));
+      await tap(t, find.text('Help & about'));
+      await tap(t, find.byKey(const Key('settings-rate')));
+      expect(find.text('Could not open the App Store.'), findsOneWidget);
+    });
+
     testWidgets('with no mail account, the address is copied instead',
         (t) async {
       final copied = <String>[];

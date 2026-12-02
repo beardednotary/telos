@@ -19,6 +19,7 @@ import '../widgets/management_widgets.dart';
 import 'guild_identity_sheet.dart';
 import 'onboarding_screen.dart';
 import 'privacy_screen.dart';
+import '../services/review_prompt.dart';
 import '../widgets/sigil.dart';
 
 class BackupScreen extends StatefulWidget {
@@ -26,9 +27,17 @@ class BackupScreen extends StatefulWidget {
     super.key,
     this.files = const BackupFiles(),
     this.openMail = launchUrl,
+    this.openStore = _openStore,
   });
   final BackupFiles files;
   final Future<bool> Function(Uri) openMail;
+
+  /// Opens the App Store page; tests pass their own.
+  final Future<bool> Function(Uri) openStore;
+
+  /// In the App Store app itself, not a browser sheet.
+  static Future<bool> _openStore(Uri uri) =>
+      launchUrl(uri, mode: LaunchMode.externalApplication);
 
   @override
   State<BackupScreen> createState() => _BackupScreenState();
@@ -266,7 +275,7 @@ class _BackupScreenState extends State<BackupScreen> {
             CampDisclosure(
               key: const Key('help-disclosure'),
               title: 'Help & about',
-              summary: 'Feedback, manual, privacy & licenses',
+              summary: 'Feedback, rating, manual, privacy & licenses',
               icon: CampMark.reference,
               expanded: _open == 'help',
               onToggle: () =>
@@ -288,6 +297,21 @@ class _BackupScreenState extends State<BackupScreen> {
                   detail: 'Email ${FeedbackMail.address}',
                   onTap: () =>
                       sendFeedback(context, g, openMail: widget.openMail),
+                ),
+                CampLink(
+                  key: const Key('settings-rate'),
+                  title: 'Rate Telos',
+                  detail: 'A rating helps other people find it',
+                  onTap: () async {
+                    final messenger = ScaffoldMessenger.of(context);
+                    final opened = await widget
+                        .openStore(appStoreReviewUri)
+                        .catchError((_) => false);
+                    if (!opened) {
+                      messenger.showSnackBar(const SnackBar(
+                          content: Text('Could not open the App Store.')));
+                    }
+                  },
                 ),
                 Padding(
                   padding: const EdgeInsets.all(16),

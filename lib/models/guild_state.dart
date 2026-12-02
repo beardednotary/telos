@@ -115,6 +115,13 @@ class GuildState {
   /// full run's report, and never more than once per milestone.
   int reviewPrompts;
 
+  /// Camp opens up as the guild works, so a new player meets three things
+  /// rather than nine. [campStage] is how far it has opened; this is the
+  /// furthest stage camp has announced, so each note shows once. A save
+  /// from before camp opened in stages starts at its current stage and is
+  /// told nothing.
+  int campRevealed;
+
   GuildState({
     required this.guildName,
     this.guildSigil = GuildSigil.lantern,
@@ -155,6 +162,7 @@ class GuildState {
     this.recalledRuns = 0,
     this.feedbackAsked = false,
     this.reviewPrompts = 0,
+    this.campRevealed = 0,
   })  : trimmed = trimmed ?? LogTally(),
         contracts = contracts ?? <Contract>[],
         openDays = openDays ?? <String>[];
@@ -240,6 +248,15 @@ class GuildState {
 
   /// Every expedition ever banked, including those trimmed from the log.
   int get expeditions => trimmed.runs + log.length;
+
+  /// Banked expeditions at which camp opens its next stage. Before the
+  /// first there is nothing to spend, so camp shows the guild, the plan
+  /// button, the log and the caravan. The first return adds the project
+  /// and the squad; the third adds contracts, the forge and facilities.
+  static const List<int> kCampStageRuns = [1, 3];
+
+  /// 0 before the first return, 1 after it, 2 from the third on.
+  int get campStage => kCampStageRuns.where((n) => expeditions >= n).length;
 
   /// Expeditions that ran their full time rather than being called home.
   int get completedRuns => max(0, expeditions - recalledRuns);
@@ -347,6 +364,7 @@ class GuildState {
         'recalledRuns': recalledRuns,
         'feedbackAsked': feedbackAsked,
         'reviewPrompts': reviewPrompts,
+        'campRevealed': campRevealed,
       };
 
   factory GuildState.fromJson(Map<String, dynamic> j) {
@@ -361,7 +379,7 @@ class GuildState {
       if (v is int) facs[f] = v;
     }
 
-    return GuildState(
+    final state = GuildState(
       guildName: j['guildName'] as String? ?? 'The Silver Lantern',
       guildSigil: GuildSigil.fromId(j['guildSigil']),
       campProject: Facility.values.firstWhere(
@@ -428,6 +446,9 @@ class GuildState {
       feedbackAsked: j['feedbackAsked'] as bool? ?? false,
       reviewPrompts: j['reviewPrompts'] as int? ?? 0,
     );
+    // An older save has met everything at its stage already.
+    state.campRevealed = j['campRevealed'] as int? ?? state.campStage;
+    return state;
   }
 }
 

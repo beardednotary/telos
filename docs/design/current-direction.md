@@ -6,7 +6,9 @@ contracts, Spire, and share preview. It uses real state and tested calculations.
 See the [implementation record and native previews](native-implementation-plan.md).
 **Next milestone:** [validate the experience on a physical iPhone](device-validation.md).
 Native widgets/Live Activity now use Night Watch fonts and colors, and launch
-backgrounds use charcoal; the existing icon is retained. These native changes
+backgrounds use charcoal. The icon is the brass lantern inside a countdown
+ring (December 2026), because the lantern alone did not say "timer" in
+search; its source is `assets/icon/icon.png`. These native changes
 need the signed Codemagic build and device review. The prototype's illustrative
 mechanics remain separate from this migration.
 

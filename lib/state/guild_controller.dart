@@ -103,10 +103,10 @@ class GuildController extends ChangeNotifier with WidgetsBindingObserver {
 
   Future<void> _scheduleReturn(ActiveRun run) => _courtesy(() =>
       _alerts.scheduleReturn(
-        at: run.endsAt,
-        sector: sectorById(run.sectorId).name,
-        squad: _squadLabel(run.squad),
-      ));
+            at: run.endsAt,
+            sector: sectorById(run.sectorId).name,
+            squad: _squadLabel(run.squad),
+          ));
 
   /// Clears the return notice and the countdown for a run that is over.
   Future<void> _clearRunAlerts() async {
@@ -590,7 +590,7 @@ class GuildController extends ChangeNotifier with WidgetsBindingObserver {
   /// Camp asks once, on the first visit after an expedition. Not before the
   /// first one: that visit is for getting a squad out.
   bool get offerMusic =>
-      _g.log.isNotEmpty && !_g.musicOn && !_g.musicOffered;
+      _g.log.isNotEmpty && !_g.musicOn && !_g.musicOffered && campNews == null;
 
   Future<void> declineMusic() async {
     _g.musicOffered = true;
@@ -607,11 +607,31 @@ class GuildController extends ChangeNotifier with WidgetsBindingObserver {
       _g.completedRuns >= 3 &&
       _g.active == null &&
       _g.pendingDebrief == null &&
+      campNews == null &&
       !offerMusic;
 
   /// Answered or turned down, it does not come back.
   Future<void> closeFeedbackOffer() async {
     _g.feedbackAsked = true;
+    await _save();
+    notifyListeners();
+  }
+
+  // -- camp stages -----------------------------------------------------------
+
+  /// How far camp has opened. See [GuildState.campStage].
+  int get campStage => _g.campStage;
+
+  /// A stage camp has opened but not yet announced, or null. Shown at camp,
+  /// before any other offer, so a section never appears unexplained.
+  int? get campNews => _g.active == null &&
+          _g.pendingDebrief == null &&
+          _g.campStage > _g.campRevealed
+      ? _g.campStage
+      : null;
+
+  Future<void> closeCampNews() async {
+    _g.campRevealed = _g.campStage;
     await _save();
     notifyListeners();
   }

@@ -46,7 +46,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       body: [
         'Every expedition starts at 100% Integrity. Time spent in Telos and reopening it during a run reduce that score.',
         'Locking the phone or leaving Telos preserves Integrity.',
-        'Telos measures its own screen time. It cannot tell which other apps you use. Your work report is on the honour system.',
+        'Telos measures its own screen time and blocks nothing. It cannot tell which other apps you use. Your work report is on the honour system.',
       ],
       integrity: true,
     ),
@@ -98,6 +98,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       image: _hourglassArt,
       body: [
         'Checking on them costs the squad. Locking your phone costs nothing.',
+        'Telos blocks nothing. Use your phone however you need to; just '
+            'don’t sit watching the timer.',
       ],
     ),
     _Panel(
