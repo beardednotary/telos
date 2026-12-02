@@ -170,7 +170,9 @@ class _DebriefScreenState extends State<DebriefScreen>
                     ))),
                 // Claiming happens at camp, several taps from here, so a
                 // finished order would otherwise go unnoticed.
-                if (c.claimableContracts case final n when n > 0) ...[
+                // Not before camp has shown the contract board.
+                if (c.claimableContracts case final n
+                    when n > 0 && c.campStage >= 2) ...[
                   const SizedBox(height: 12),
                   _beat(
                       3,

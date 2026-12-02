@@ -155,7 +155,7 @@ attribution. The credit is shown in Settings and the licence list anyway.
 
 ## The caravan: an optional punch clock
 
-`lib/models/caravan.dart`, set up under **Camp & orders → Caravan**. Off
+`lib/models/caravan.dart`, set up from the **Caravan** link under the field log at camp. Off
 by default. It exists for people whose problem is *starting* at the time they
 said they would, which a focus timer on its own does nothing for.
 
@@ -301,7 +301,21 @@ word on the longer briefing was "overwhelming". Everything else is taught
 where it comes up: the first dispatch arrives pre-filled (25 minutes, the
 nearest sector, the first member), the timer explains Integrity for the
 first three runs, and new finds go straight into empty slots on the squad
-that found them, never replacing anything worn. The full four-page manual,
+that found them, never replacing anything worn. The second page also says
+Telos blocks nothing, because a Reddit reader assumed it locked the phone.
+
+Camp opens in stages for the same reason (`GuildState.campStage`). Before
+the first return it shows the guild, **Plan an expedition**, the field log
+and the caravan, which is worth setting before there is anything to spend.
+The first banked expedition adds the camp project and **Squad &
+equipment**; the third adds **Camp & orders** (contracts, facilities and
+recruiting) and the forge. Each stage is announced once by a "New at camp"
+card that names what arrived and where, ahead of the music and feedback
+offers. Until the third, the vault does not mention the forge and the
+report does not mention contracts. Saves from before the stages start at their current
+stage and are told nothing.
+
+The full four-page manual,
 with its rule explanations and repeat-dispatch help, is under Settings. Settings groups guild
 identity, save/restore, and help. Backup review compares the current guild with
 the actual decoded save before replacement; unreadable or unsupported files

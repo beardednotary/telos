@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
@@ -18,6 +20,8 @@ import 'package:telos/services/backup.dart';
 import 'package:telos/services/persistence.dart';
 import 'package:telos/state/guild_controller.dart';
 import 'package:telos/theme/telos_theme.dart';
+
+import 'support/archive_fixtures.dart' show archiveRecord;
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -54,6 +58,21 @@ void main() {
       ),
     ));
     await t.pumpAndSettle();
+  }
+
+  /// A guild three expeditions in, which has read every camp note.
+  void seasoned(GuildController c) {
+    c.g.log.addAll([
+      for (var i = 0; i < 3; i++) archiveRecord(id: 'seasoned-$i'),
+    ]);
+    c.g.campRevealed = c.g.campStage;
+  }
+
+  Future<void> run(GuildController c) async {
+    await c.startRun(
+        sectorId: 'mosswood', intent: '', squad: ['a1'], minutes: 25);
+    await c.finishRun(recalled: true);
+    await c.dismissDebrief();
   }
 
   Future<void> tapVisible(WidgetTester t, Finder finder) async {
@@ -144,7 +163,10 @@ void main() {
       'one disclosure opens at a time; project selection spends nothing',
       (t) async {
     final c = await boot();
-    await mount(t, c);
+    seasoned(c);
+    // Tall enough for the opened squad section, which now lists recent
+    // expeditions, to leave the next section on screen.
+    await mount(t, c, size: const Size(390, 1600));
     expect(find.text('Roster & equipment'), findsNothing);
     await tapVisible(t, find.text('Squad & equipment'));
     expect(find.text('Roster & equipment'), findsOneWidget);
@@ -162,6 +184,7 @@ void main() {
 
   testWidgets('camp keeps every management destination reachable', (t) async {
     final c = await boot();
+    seasoned(c);
     c.g.spireCompletedAt = DateTime(2026, 1, 1);
     await mount(t, c, size: const Size(900, 2600));
     Future<void> back() async {
@@ -186,12 +209,78 @@ void main() {
     await back();
     await tapVisible(t, find.text('Camp & orders'));
     await visit('Facilities & recruiting', OutpostScreen);
+    // Outside the sections: a start time is worth setting on day one.
     await visit('Caravan', CaravanScreen);
     await tapVisible(t, find.text('Contracts'));
     expect(find.text('Standing orders.'), findsOneWidget);
     await back();
     expect(find.byType(HomeScreen), findsOneWidget);
     expect(t.takeException(), isNull);
+  });
+
+  testWidgets('camp opens in stages, and says what arrived', (t) async {
+    final c = await boot();
+    await mount(t, c, size: const Size(390, 2000));
+
+    // Before the first return: the guild, the plan, the log, the caravan.
+    expect(find.byKey(const Key('camp-dispatch')), findsOneWidget);
+    expect(find.text('Field log'), findsOneWidget);
+    expect(find.byKey(const Key('caravan-link')), findsOneWidget);
+    expect(find.byKey(const Key('review-project')), findsNothing);
+    expect(find.byKey(const Key('squad-disclosure')), findsNothing);
+    expect(find.byKey(const Key('stores-disclosure')), findsNothing);
+    expect(find.byKey(const Key('camp-news')), findsNothing);
+
+    // The first return brings the project and the squad, announced.
+    await run(c);
+    await t.pumpAndSettle();
+    expect(find.text('Something to spend it on.'), findsOneWidget);
+    expect(find.byKey(const Key('review-project')), findsOneWidget);
+    expect(find.byKey(const Key('squad-disclosure')), findsOneWidget);
+    expect(find.byKey(const Key('stores-disclosure')), findsNothing);
+    expect(find.byKey(const Key('music-offer')), findsNothing,
+        reason: 'one card at a time');
+    await tapVisible(t, find.byKey(const Key('camp-news-close')));
+    expect(find.byKey(const Key('camp-news')), findsNothing);
+    expect(find.text('Roster & equipment'), findsOneWidget,
+        reason: 'the section the note pointed at opens');
+    expect(find.text('Forge'), findsNothing);
+    await c.declineMusic();
+
+    // Read once: a second run does not repeat it.
+    await run(c);
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('camp-news')), findsNothing);
+
+    // The third brings contracts, the forge and facilities.
+    await run(c);
+    await t.pumpAndSettle();
+    expect(find.text('Camp has grown.'), findsOneWidget);
+    await tapVisible(t, find.byKey(const Key('camp-news-close')));
+    expect(find.text('Contracts'), findsOneWidget);
+    expect(find.text('Facilities & recruiting'), findsOneWidget);
+    await tapVisible(t, find.byKey(const Key('squad-disclosure')));
+    expect(find.text('Forge'), findsOneWidget);
+
+    // Remembered across a restart.
+    final again = GuildController(Persistence());
+    await again.boot();
+    addTearDown(again.dispose);
+    expect(again.g.campRevealed, 2);
+    expect(again.campNews, isNull);
+    expect(t.takeException(), isNull);
+  });
+
+  test('a save from before the stages is told nothing it already has', () {
+    for (final (runs, stage) in [(0, 0), (1, 1), (3, 2), (12, 2)]) {
+      final g = GuildState.fresh()
+        ..log.addAll([for (var i = 0; i < runs; i++) archiveRecord(id: 'o$i')]);
+      final json = g.toJson()..remove('campRevealed');
+      final old = GuildState.fromJson(
+          jsonDecode(jsonEncode(json)) as Map<String, dynamic>);
+      expect(old.campRevealed, stage, reason: '$runs runs');
+      expect(old.campStage, stage);
+    }
   });
 
   testWidgets(

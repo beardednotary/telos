@@ -70,7 +70,9 @@ class _RosterScreenState extends State<RosterScreen> {
                   padding: const EdgeInsets.all(16),
                   child: Text(
                     spare.isEmpty
-                        ? 'No spare equipment. Expedition finds and forged pieces arrive here.'
+                        ? (c.campStage >= 2
+                            ? 'No spare equipment. Expedition finds and forged pieces arrive here.'
+                            : 'No spare equipment. Expedition finds arrive here.')
                         : 'Choose a member and an equipment slot to assign these pieces.',
                     style: T.secondary,
                   ),
@@ -92,12 +94,14 @@ class _RosterScreenState extends State<RosterScreen> {
                           ]),
                     ),
                   ),
-                CampLink(
-                  title: 'Visit the forge',
-                  detail: 'Craft a piece or melt spare gear',
-                  onTap: () => Navigator.push(context,
-                      MaterialPageRoute(builder: (_) => const ForgeScreen())),
-                ),
+                // The forge opens at camp's second stage.
+                if (c.campStage >= 2)
+                  CampLink(
+                    title: 'Visit the forge',
+                    detail: 'Craft a piece or melt spare gear',
+                    onTap: () => Navigator.push(context,
+                        MaterialPageRoute(builder: (_) => const ForgeScreen())),
+                  ),
               ]),
             ),
             const SizedBox(height: 20),
@@ -215,7 +219,9 @@ class _EquipReviewState extends State<_EquipReview> {
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 20),
             child: Text(
-                'No spare equipment. Find pieces on expeditions or craft them at the forge.',
+                c.campStage >= 2
+                    ? 'No spare equipment. Find pieces on expeditions or craft them at the forge.'
+                    : 'No spare equipment. Find pieces on expeditions.',
                 style: T.secondary),
           ),
         for (final gear in c.g.unequippedGear)

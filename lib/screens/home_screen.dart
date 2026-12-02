@@ -133,6 +133,7 @@ class _HomeScreenState extends State<HomeScreen> {
     final progress =
         min(g.credits / costCredits, g.alloy / costAlloy).clamp(0.0, 1.0);
     final contracts = c.claimableContracts;
+    final stage = c.campStage;
 
     return Scaffold(
       body: SafeArea(
@@ -206,158 +207,168 @@ class _HomeScreenState extends State<HomeScreen> {
                   ]),
                 ),
                 const SizedBox(height: 16),
+                if (c.campNews case final news?)
+                  _CampNews(
+                    stage: news,
+                    // Open the section the note points at, so the first
+                    // thing under the player's thumb is what was announced.
+                    onClose: () {
+                      setState(() => _open = news == 1 ? 'squad' : 'stores');
+                      c.closeCampNews();
+                    },
+                  ),
                 if (c.offerMusic) const _MusicOffer(),
                 if (c.offerFeedback) const _FeedbackOffer(),
                 CaravanCard(onDispatch: () => _visit(const DispatchScreen())),
-                Material(
-                  color: T.card,
-                  shape: const RoundedRectangleBorder(
-                      side: BorderSide(color: T.boundary)),
-                  child: InkWell(
-                    key: const Key('review-project'),
-                    onTap: () => _visit(const OutpostScreen()),
-                    child: Padding(
-                      padding: const EdgeInsets.all(16),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          Row(children: [
-                            Expanded(
-                                child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                    c.canUpgrade(project)
-                                        ? 'READY TO UPGRADE'
-                                        : 'YOUR NEXT PROJECT',
-                                    style: T.label),
-                                const SizedBox(height: 5),
-                                Text(
-                                    '${_facilityName(project)} · Level ${level + 1}',
-                                    style: T.title),
-                              ],
-                            )),
-                            TextButton(
-                              key: const Key('change-project'),
-                              onPressed: _chooseProject,
-                              style: TextButton.styleFrom(
-                                foregroundColor: T.text,
-                                padding:
-                                    const EdgeInsets.symmetric(horizontal: 4),
-                                minimumSize: const Size(48, 48),
-                                textStyle: T.secondary,
+                if (stage >= 1) ...[
+                  Material(
+                    color: T.card,
+                    shape: const RoundedRectangleBorder(
+                        side: BorderSide(color: T.boundary)),
+                    child: InkWell(
+                      key: const Key('review-project'),
+                      onTap: () => _visit(const OutpostScreen()),
+                      child: Padding(
+                        padding: const EdgeInsets.all(16),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Row(children: [
+                              Expanded(
+                                  child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                      c.canUpgrade(project)
+                                          ? 'READY TO UPGRADE'
+                                          : 'YOUR NEXT PROJECT',
+                                      style: T.label),
+                                  const SizedBox(height: 5),
+                                  Text(
+                                      '${_facilityName(project)} · Level ${level + 1}',
+                                      style: T.title),
+                                ],
+                              )),
+                              TextButton(
+                                key: const Key('change-project'),
+                                onPressed: _chooseProject,
+                                style: TextButton.styleFrom(
+                                  foregroundColor: T.text,
+                                  padding:
+                                      const EdgeInsets.symmetric(horizontal: 4),
+                                  minimumSize: const Size(48, 48),
+                                  textStyle: T.secondary,
+                                ),
+                                child: const Text('Change'),
                               ),
-                              child: const Text('Change'),
+                            ]),
+                            const SizedBox(height: 8),
+                            Text(_facilityBenefit(project), style: T.secondary),
+                            const SizedBox(height: 12),
+                            Wrap(spacing: 16, runSpacing: 4, children: [
+                              Text('${g.credits} / $costCredits credits',
+                                  style: T.mono.copyWith(fontSize: 12)),
+                              Text('${g.alloy} / $costAlloy alloy',
+                                  style: T.mono.copyWith(fontSize: 12)),
+                            ]),
+                            const SizedBox(height: 10),
+                            LinearProgressIndicator(
+                              value: progress,
+                              minHeight: 4,
+                              backgroundColor: T.line,
+                              color: T.amber,
+                              semanticsLabel:
+                                  'Supplies for the next ${_facilityName(project)} upgrade',
                             ),
-                          ]),
-                          const SizedBox(height: 8),
-                          Text(_facilityBenefit(project), style: T.secondary),
-                          const SizedBox(height: 12),
-                          Wrap(spacing: 16, runSpacing: 4, children: [
-                            Text('${g.credits} / $costCredits credits',
-                                style: T.mono.copyWith(fontSize: 12)),
-                            Text('${g.alloy} / $costAlloy alloy',
-                                style: T.mono.copyWith(fontSize: 12)),
-                          ]),
-                          const SizedBox(height: 10),
-                          LinearProgressIndicator(
-                            value: progress,
-                            minHeight: 4,
-                            backgroundColor: T.line,
-                            color: T.amber,
-                            semanticsLabel:
-                                'Supplies for the next ${_facilityName(project)} upgrade',
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
                     ),
                   ),
-                ),
-                const SizedBox(height: 16),
-                CampDisclosure(
-                  key: const Key('squad-disclosure'),
-                  title: 'Squad & equipment',
-                  summary:
-                      '${g.roster.length} members · ${g.squadSlots} squad ${g.squadSlots == 1 ? 'slot' : 'slots'}',
-                  icon: CampMark.squad,
-                  expanded: _open == 'squad',
-                  onToggle: () => _toggle('squad'),
-                  child: Column(children: [
-                    CampLink(
-                      title: 'Roster & equipment',
-                      detail: 'Choose gear and review each member.',
-                      onTap: () => _visit(const RosterScreen()),
-                    ),
-                    CampLink(
-                      title: 'Forge',
-                      detail:
-                          'Craft equipment from the places you have charted.',
-                      onTap: () => _visit(const ForgeScreen()),
-                    ),
-                    if (repeats.isNotEmpty) ...[
-                      const Divider(height: 1),
+                  const SizedBox(height: 16),
+                  CampDisclosure(
+                    key: const Key('squad-disclosure'),
+                    title: 'Squad & equipment',
+                    summary:
+                        '${g.roster.length} members · ${g.squadSlots} squad ${g.squadSlots == 1 ? 'slot' : 'slots'}',
+                    icon: CampMark.squad,
+                    expanded: _open == 'squad',
+                    onToggle: () => _toggle('squad'),
+                    child: Column(children: [
+                      CampLink(
+                        title: 'Roster & equipment',
+                        detail: 'Choose gear and review each member.',
+                        onTap: () => _visit(const RosterScreen()),
+                      ),
+                      if (stage >= 2)
+                        CampLink(
+                          title: 'Forge',
+                          detail:
+                              'Craft equipment from the places you have charted.',
+                          onTap: () => _visit(const ForgeScreen()),
+                        ),
+                      if (repeats.isNotEmpty) ...[
+                        const Divider(height: 1),
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+                          child: Align(
+                            alignment: Alignment.centerLeft,
+                            child: Text('RECENT EXPEDITIONS', style: T.label),
+                          ),
+                        ),
+                        for (final dispatch in repeats)
+                          CampLink(
+                            title:
+                                '${dispatch.minutes} min · ${fieldName(sectorById(dispatch.sectorId).name)}',
+                            detail:
+                                '${dispatch.squad.map((id) => g.memberById(id)!.name).join(' & ')} · Send again',
+                            onTap: () => _repeat(dispatch),
+                          ),
+                      ],
+                    ]),
+                  ),
+                  const SizedBox(height: 8),
+                ],
+                if (stage >= 2) ...[
+                  CampDisclosure(
+                    key: const Key('stores-disclosure'),
+                    title: 'Camp & orders',
+                    summary:
+                        '${g.credits} credits · ${g.alloy} alloy · ${g.intel} intel'
+                        '${contracts > 0 ? '\n$contracts ${contracts == 1 ? 'contract' : 'contracts'} ready to claim' : ''}',
+                    icon: CampMark.crate,
+                    expanded: _open == 'stores',
+                    onToggle: () => _toggle('stores'),
+                    child: Column(children: [
+                      CampLink(
+                        title: 'Facilities & recruiting',
+                        detail: 'Upgrade camp, recruit members, open sectors.',
+                        onTap: () => _visit(const OutpostScreen()),
+                      ),
+                      CampLink(
+                        title: 'Contracts',
+                        detail: contracts > 0
+                            ? '$contracts ready to claim'
+                            : '${c.contracts.length} on the board',
+                        onTap: () => _visit(const _ContractsScreen()),
+                      ),
                       Padding(
-                        padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+                        padding: const EdgeInsets.all(16),
                         child: Align(
                           alignment: Alignment.centerLeft,
-                          child: Text('RECENT EXPEDITIONS', style: T.label),
+                          child: Text(
+                              'Guild ${g.level} · ${g.xp} / ${g.xpToNext} XP',
+                              style: T.secondary),
                         ),
                       ),
-                      for (final dispatch in repeats)
-                        CampLink(
-                          title:
-                              '${dispatch.minutes} min · ${fieldName(sectorById(dispatch.sectorId).name)}',
-                          detail:
-                              '${dispatch.squad.map((id) => g.memberById(id)!.name).join(' & ')} · Send again',
-                          onTap: () => _repeat(dispatch),
-                        ),
-                    ],
-                  ]),
-                ),
-                const SizedBox(height: 8),
-                CampDisclosure(
-                  key: const Key('stores-disclosure'),
-                  title: 'Camp & orders',
-                  summary:
-                      '${g.credits} credits · ${g.alloy} alloy · ${g.intel} intel'
-                      '${contracts > 0 ? '\n$contracts ${contracts == 1 ? 'contract' : 'contracts'} ready to claim' : ''}',
-                  icon: CampMark.crate,
-                  expanded: _open == 'stores',
-                  onToggle: () => _toggle('stores'),
-                  child: Column(children: [
-                    CampLink(
-                      title: 'Facilities & recruiting',
-                      detail: 'Upgrade camp, recruit members, open sectors.',
-                      onTap: () => _visit(const OutpostScreen()),
-                    ),
-                    CampLink(
-                      title: 'Contracts',
-                      detail: contracts > 0
-                          ? '$contracts ready to claim'
-                          : '${c.contracts.length} on the board',
-                      onTap: () => _visit(const _ContractsScreen()),
-                    ),
-                    CampLink(
-                      key: const Key('caravan-link'),
-                      title: 'Caravan',
-                      detail: g.caravan == null
-                          ? 'Set a time to start, and be rewarded for keeping it.'
-                          : caravanSummary(context, g.caravan!),
-                      onTap: () => _visit(const CaravanScreen()),
-                    ),
-                    Padding(
-                      padding: const EdgeInsets.all(16),
-                      child: Align(
-                        alignment: Alignment.centerLeft,
-                        child: Text('Guild ${g.level} · ${g.xp} / ${g.xpToNext} XP',
-                            style: T.secondary),
-                      ),
-                    ),
-                  ]),
-                ),
-                const SizedBox(height: 8),
+                    ]),
+                  ),
+                  const SizedBox(height: 8),
+                ],
                 // The record of the work, always one tap away rather than
-                // inside a section about spending.
+                // inside a section about spending. The caravan sits with it
+                // from the first visit: a start time is worth setting before
+                // there is anything to spend.
                 Material(
                   color: T.card,
                   shape: RoundedRectangleBorder(
@@ -373,6 +384,15 @@ class _HomeScreenState extends State<HomeScreen> {
                           '${g.totalFocusMinutes} protected minutes · ${g.daysWorked} ${g.daysWorked == 1 ? 'day' : 'days'} worked\n'
                           '${g.cleanRuns} ${g.cleanRuns == 1 ? 'expedition' : 'expeditions'} at full Integrity',
                       onTap: () => _visit(const LogScreen()),
+                    ),
+                    const Divider(height: 1),
+                    CampLink(
+                      key: const Key('caravan-link'),
+                      title: 'Caravan',
+                      detail: g.caravan == null
+                          ? 'Set a time to start, and be rewarded for keeping it.'
+                          : caravanSummary(context, g.caravan!),
+                      onTap: () => _visit(const CaravanScreen()),
                     ),
                     if (g.spireComplete) ...[
                       const Divider(height: 1),
@@ -417,6 +437,77 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
           ),
         ]),
+      ),
+    );
+  }
+}
+
+/// Camp opens in stages (see GuildState.campStage). When a stage opens,
+/// this says what arrived and where it is, once.
+class _CampNews extends StatelessWidget {
+  const _CampNews({required this.stage, required this.onClose});
+  final int stage;
+  final VoidCallback onClose;
+
+  @override
+  Widget build(BuildContext context) {
+    final (title, lines) = switch (stage) {
+      1 => (
+          'Something to spend it on.',
+          const [
+            (
+              'Your next project',
+              'A camp upgrade, paid for with what squads bring home. Tap it to see what it does, or Change to pick another.'
+            ),
+            (
+              'Squad & equipment',
+              'Your members, what they carry, and recent expeditions you can send again.'
+            ),
+          ],
+        ),
+      _ => (
+          'Camp has grown.',
+          const [
+            (
+              'Contracts',
+              'Standing orders under Camp & orders. Meet one on an expedition, then claim its reward here. They never expire.'
+            ),
+            (
+              'Facilities & recruiting',
+              'Also under Camp & orders: upgrade camp, take on new members and open new sectors.'
+            ),
+            (
+              'Forge',
+              'Under Squad & equipment: craft gear from the places you have charted, or melt spare pieces.'
+            ),
+          ],
+        ),
+    };
+    return Padding(
+      key: const Key('camp-news'),
+      padding: const EdgeInsets.only(bottom: 16),
+      child: ExpeditionPanel(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text('NEW AT CAMP', style: T.label.copyWith(color: T.amber)),
+            const SizedBox(height: 6),
+            Text(title, style: T.title),
+            for (final (name, detail) in lines) ...[
+              const SizedBox(height: 12),
+              Text(name, style: T.body),
+              const SizedBox(height: 2),
+              Text(detail, style: T.secondary),
+            ],
+            const SizedBox(height: 16),
+            CampButton(
+              key: const Key('camp-news-close'),
+              label: 'Got it',
+              primary: true,
+              onPressed: onClose,
+            ),
+          ],
+        ),
       ),
     );
   }

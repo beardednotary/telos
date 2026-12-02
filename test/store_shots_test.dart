@@ -188,6 +188,8 @@ void main() {
   testWidgets('roster and equipment reviews', (t) async {
     await frame(t);
     final c = await establishedCamp();
+    // Three expeditions in, so the vault links to the forge.
+    c.g.log.addAll([for (var i = 0; i < 3; i++) archiveRecord(id: 'kept-$i')]);
     await t.pumpWidget(_phone(c, const RosterScreen()));
     await t.pumpAndSettle();
     await expectLater(
@@ -727,6 +729,8 @@ void main() {
       ));
     }
 
+    // Long since told about everything at camp.
+    c.g.campRevealed = c.g.campStage;
     await t.pumpWidget(_phone(c, const HomeScreen()));
     await t.runAsync(() => precacheImage(
           const AssetImage('assets/art/camp.webp'),

@@ -123,6 +123,8 @@ void main() {
   testWidgets('roster and equipment reviews', (t) async {
     await frame(t);
     final c = await establishedCamp();
+    // Three expeditions in, so the vault links to the forge.
+    c.g.log.addAll([for (var i = 0; i < 3; i++) archiveRecord(id: 'kept-$i')]);
     await t.pumpWidget(_phone(c, const RosterScreen()));
     await t.pumpAndSettle();
     await expectLater(
@@ -627,6 +629,38 @@ void main() {
     c.dispose();
   });
 
+  testWidgets('camp in stages', (t) async {
+    await frame(t);
+    final c = GuildController(Persistence());
+    await c.boot();
+    addTearDown(c.dispose);
+    c.g.onboarded = true;
+    Future<void> shoot(String name) async {
+      c.notifyListeners();
+      await t.pumpWidget(_phone(c, const HomeScreen()));
+      await t.runAsync(() => precacheImage(
+            const AssetImage('assets/art/camp.webp'),
+            t.element(find.byType(HomeScreen)),
+          ));
+      await t.pumpAndSettle();
+      await expectLater(
+          find.byType(HomeScreen), matchesGoldenFile('goldens/$name.png'));
+    }
+
+    // The first visit: the guild, the plan, the log and the caravan.
+    await shoot('home-first-visit');
+    // Back from the first expedition, with what it brought.
+    c.g.log.add(archiveRecord(id: 'stage-1'));
+    c.g.credits = 110;
+    c.g.alloy = 46;
+    await shoot('home-stage-1');
+    // The third opens the rest.
+    await c.closeCampNews();
+    await c.declineMusic();
+    c.g.log.addAll([archiveRecord(id: 'stage-2'), archiveRecord(id: 'stage-3')]);
+    await shoot('home-stage-2');
+  });
+
   testWidgets('home', (t) async {
     await frame(t);
     final c = GuildController(Persistence());
@@ -670,11 +704,21 @@ void main() {
       ));
     }
 
+    // The third expedition opens the rest of camp, and camp says so before
+    // it asks anything else.
+    c.g.campRevealed = 1;
     await t.pumpWidget(_phone(c, const HomeScreen()));
     await t.runAsync(() => precacheImage(
           const AssetImage('assets/art/camp.webp'),
           t.element(find.byType(HomeScreen)),
         ));
+    await t.pumpAndSettle();
+    await expectLater(
+      find.byType(HomeScreen),
+      matchesGoldenFile('goldens/home-camp-news.png'),
+    );
+    c.g.campRevealed = 2;
+    c.notifyListeners();
     await t.pumpAndSettle();
     // Asked once, after the first expedition.
     await expectLater(
