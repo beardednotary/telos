@@ -1,6 +1,12 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
+/// Telos on the App Store, opened at its write-a-review sheet. Settings
+/// links here: unlike [ReviewPrompt], it always opens, so someone who
+/// wants to leave a rating can, whatever iOS has decided about prompts.
+final appStoreReviewUri =
+    Uri.parse('https://apps.apple.com/app/id6814292949?action=write-review');
+
 /// Asks the App Store to show its rating prompt.
 ///
 /// iOS decides whether the prompt actually appears (at most three times a
