@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:telos/screens/backup_screen.dart';
 import 'package:telos/screens/debrief_screen.dart';
 import 'package:telos/screens/dispatch_screen.dart';
 import 'package:telos/services/backup.dart';
@@ -9,6 +10,8 @@ import 'package:telos/services/persistence.dart';
 import 'package:telos/services/run_sound.dart';
 import 'package:telos/state/guild_controller.dart';
 import 'package:telos/theme/telos_theme.dart';
+
+import 'support/archive_fixtures.dart' show MemoryBackupFiles;
 
 /// Records what the controller asked for, so the wiring can be checked
 /// without audio. [files] stands in for the recordings in the bundle.
@@ -138,6 +141,34 @@ void main() {
     final found = await SystemRunSound().available();
     expect(found, contains('campfire'));
     expect(found.difference({for (final s in kRunSounds) s.id}), isEmpty);
+  });
+
+  test('the licence page credits only the sounds that are in the app',
+      () async {
+    final entries = await runSoundLicences(FakeRunSound({'campfire'})).toList();
+    expect(entries.single.packages, ['Campfire sound']);
+    final text = entries.single.paragraphs.map((p) => p.text).join(' ');
+    expect(text, contains('Mikhail (soundsforyou)'));
+    expect(text, contains('Pixabay Content License'));
+  });
+
+  testWidgets('Settings credits each sound that is in the app', (t) async {
+    t.view.physicalSize = const Size(900, 4200);
+    t.view.devicePixelRatio = 1.0;
+    addTearDown(t.view.resetPhysicalSize);
+    addTearDown(t.view.resetDevicePixelRatio);
+    final c = await boot(FakeRunSound({'campfire'}));
+    await t.pumpWidget(ChangeNotifierProvider.value(
+      value: c,
+      child: MaterialApp(
+          theme: T.theme(),
+          home: BackupScreen(files: MemoryBackupFiles())),
+    ));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('run-sound-credits')), findsOneWidget);
+    expect(find.text('Campfire by Mikhail (soundsforyou) from Pixabay.'),
+        findsOneWidget);
+    expect(find.textContaining('Eryliaa'), findsNothing);
   });
 
   group('where you left off', () {
