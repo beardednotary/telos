@@ -139,7 +139,7 @@ void main() {
     // Reads the real asset manifest: a file under assets/sounds/ that is
     // not named for a kRunSounds id, or a missing pubspec entry, fails here.
     final found = await SystemRunSound().available();
-    expect(found, contains('campfire'));
+    expect(found, containsAll(['campfire', 'rain']));
     expect(found.difference({for (final s in kRunSounds) s.id}), isEmpty);
   });
 
