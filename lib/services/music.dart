@@ -119,6 +119,8 @@ class CampMusic implements Music {
         await player.setSource(AssetSource(chimeAsset));
         _chimeReady = true;
       }
+      // The chime plays as a run with a sound ends; see play().
+      await player.setAudioContext(_context);
       await player.seek(Duration.zero);
       await player.resume();
     } catch (e) {
@@ -137,6 +139,9 @@ class CampMusic implements Music {
       if (!_sounding) {
         _sounding = true;
         _level = 0;
+        // A run's sound leaves iOS on its playback session, which ignores
+        // the silent switch. Camp music puts its own back every time.
+        await player.setAudioContext(_context);
         await player.setVolume(0);
         await player.resume();
       }

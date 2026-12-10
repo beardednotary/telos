@@ -74,6 +74,12 @@
 	<true/>
 	<key>NSSupportsLiveActivities</key>
 	<true/>
+	<!-- A run's chosen sound (rain, campfire) plays on with the phone
+	     locked: lib/services/run_sound.dart. -->
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>audio</string>
+	</array>
 	<!-- telos://dispatch/<key>: a tap on the Dispatch widget. Handled
 	     natively (WidgetLinkRelay in AppDelegate.swift), so Flutter's own
 	     deep linking stays off; it would try to push the URL as a route. -->

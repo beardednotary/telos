@@ -115,6 +115,10 @@ class GuildState {
   /// full run's report, and never more than once per milestone.
   int reviewPrompts;
 
+  /// The sound chosen for runs (an id from kRunSounds), or null for
+  /// silence. Remembered from one dispatch to the next.
+  String? runSound;
+
   /// Camp opens up as the guild works, so a new player meets three things
   /// rather than nine. [campStage] is how far it has opened; this is the
   /// furthest stage camp has announced, so each note shows once. A save
@@ -162,6 +166,7 @@ class GuildState {
     this.recalledRuns = 0,
     this.feedbackAsked = false,
     this.reviewPrompts = 0,
+    this.runSound,
     this.campRevealed = 0,
   })  : trimmed = trimmed ?? LogTally(),
         contracts = contracts ?? <Contract>[],
@@ -364,6 +369,7 @@ class GuildState {
         'recalledRuns': recalledRuns,
         'feedbackAsked': feedbackAsked,
         'reviewPrompts': reviewPrompts,
+        'runSound': runSound,
         'campRevealed': campRevealed,
       };
 
@@ -445,6 +451,7 @@ class GuildState {
               .length,
       feedbackAsked: j['feedbackAsked'] as bool? ?? false,
       reviewPrompts: j['reviewPrompts'] as int? ?? 0,
+      runSound: j['runSound'] as String?,
     );
     // An older save has met everything at its stage already.
     state.campRevealed = j['campRevealed'] as int? ?? state.campStage;

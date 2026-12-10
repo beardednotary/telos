@@ -129,8 +129,11 @@ void main() {
     await t.pumpAndSettle();
     expect(find.text('Field journal'), findsOneWidget);
     expect(find.text('Already in the stores.'), findsOneWidget);
-    await t.tap(find.text('Your focus'));
+    // A recall's reflection asks where they stopped as well as how it went.
+    // It opened first; reading the report above closed it again.
+    await t.tap(find.text('Where you left off'));
     await t.pumpAndSettle();
+    expect(find.text('Where did you stop?'), findsOneWidget);
     expect(find.text('Did you make progress?'), findsOneWidget);
 
     // Honour-system answer is recorded against the log entry.

@@ -17,6 +17,7 @@ import 'services/lock_screen.dart';
 import 'services/music.dart';
 import 'services/persistence.dart';
 import 'services/review_prompt.dart';
+import 'services/run_sound.dart';
 import 'state/guild_controller.dart';
 import 'theme/telos_theme.dart';
 import 'widgets/wide_layout.dart';
@@ -66,6 +67,7 @@ Future<void> main() async {
     launchActions: SystemLaunchActions(),
     music: CampMusic(),
     reviewPrompt: SystemReviewPrompt(),
+    runSound: SystemRunSound(),
     launchScreen: true,
   );
   // The launch screen is up while the save loads underneath it.

@@ -9,6 +9,7 @@ import '../models/models.dart';
 import '../services/expedition_engine.dart';
 import '../services/plan_suggestion.dart';
 import '../services/redeploy.dart';
+import '../services/run_sound.dart';
 import '../state/guild_controller.dart';
 import '../theme/telos_theme.dart';
 import '../widgets/sector_header.dart';
@@ -214,6 +215,7 @@ class _DispatchScreenState extends State<DispatchScreen> {
             members: members,
             minutes: _minutes.toDouble());
     final ready = forecast != null;
+    final soundLabel = runSoundById(c.runSound)?.label;
     return Scaffold(
       appBar: AppBar(title: const Text('Dispatch')),
       body: Column(children: [
@@ -231,11 +233,20 @@ class _DispatchScreenState extends State<DispatchScreen> {
               SectorHeader(sector: sector, height: 132),
               const SizedBox(height: 16),
             ],
+            if (c.leftOff case final left?) ...[
+              _LeftOffCard(
+                record: left,
+                onPickUp: left.intent.isEmpty || _intent.text == left.intent
+                    ? null
+                    : () => setState(() => _intent.text = left.intent),
+              ),
+              const SizedBox(height: 8),
+            ],
             CampDisclosure(
               key: const Key('focus-step'),
               title: 'Your focus',
               summary:
-                  '$_minutes minutes · ${_intent.text.trim().isEmpty ? 'Set an intention, if you like' : _intent.text.trim()}',
+                  '$_minutes minutes${soundLabel == null ? '' : ' · $soundLabel'} · ${_intent.text.trim().isEmpty ? 'Set an intention, if you like' : _intent.text.trim()}',
               icon: CampMark.hourglass,
               expanded: _open == 'focus',
               onToggle: () => _toggle('focus'),
@@ -269,6 +280,32 @@ class _DispatchScreenState extends State<DispatchScreen> {
                             label: const Text('Custom'),
                             onPressed: _custom),
                       ]),
+                      if (c.runSounds.isNotEmpty) ...[
+                        const SizedBox(height: 16),
+                        Text('Sound while you work', style: T.secondary),
+                        const SizedBox(height: 6),
+                        Wrap(spacing: 8, runSpacing: 4, children: [
+                          ChoiceChip(
+                            key: const Key('sound-off'),
+                            label: const Text('Silence'),
+                            selected: c.runSound == null,
+                            onSelected: (_) => c.setRunSound(null),
+                          ),
+                          for (final sound in c.runSounds)
+                            ChoiceChip(
+                              key: Key('sound-${sound.id}'),
+                              label: Text(sound.label),
+                              selected: c.runSound == sound.id,
+                              onSelected: (_) => c.setRunSound(sound.id),
+                            ),
+                        ]),
+                        if (c.runSound != null) ...[
+                          const SizedBox(height: 6),
+                          Text(
+                              'Plays with your phone locked, and fades out as the squad is due home.',
+                              style: T.secondary),
+                        ],
+                      ],
                       const SizedBox(height: 12),
                       CampButton(
                           key: const Key('suggest-plan'),
@@ -580,4 +617,39 @@ class _DispatchScreenState extends State<DispatchScreen> {
           }),
         ));
   }
+}
+
+/// The last run, called home early, with the player's note on where they
+/// stopped. Shown until the next run goes out.
+class _LeftOffCard extends StatelessWidget {
+  const _LeftOffCard({required this.record, this.onPickUp});
+  final RunRecord record;
+
+  /// Fills the intention with the last run's. Null once it already is, or
+  /// when the last run had none.
+  final VoidCallback? onPickUp;
+
+  @override
+  Widget build(BuildContext context) => ExpeditionPanel(
+        key: const Key('left-off'),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('WHERE YOU LEFT OFF', style: T.micro.copyWith(color: T.amber)),
+            if (record.intent.isNotEmpty) ...[
+              const SizedBox(height: 8),
+              Text(record.intent, style: T.title),
+            ],
+            const SizedBox(height: 6),
+            Text(record.note!, style: T.body),
+            if (onPickUp != null) ...[
+              const SizedBox(height: 12),
+              CampButton(
+                  key: const Key('pick-up'),
+                  label: 'Pick it up',
+                  onPressed: onPickUp),
+            ],
+          ],
+        ),
+      );
 }
