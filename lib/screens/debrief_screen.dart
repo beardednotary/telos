@@ -28,7 +28,9 @@ class _DebriefScreenState extends State<DebriefScreen>
     with SingleTickerProviderStateMixin {
   late final _note = TextEditingController(text: widget.record.note ?? '');
   late String? _progress = widget.record.progress;
-  String? _open;
+  // Open on a recalled run, where the question is worth asking straight
+  // away: the player knows where they stopped now, not tomorrow.
+  late String? _open = widget.record.recalled ? 'reflection' : null;
   bool _leaving = false;
   late final _reveal = AnimationController(
     vsync: this,
@@ -278,16 +280,22 @@ class _DebriefScreenState extends State<DebriefScreen>
                             ],
                           )),
                     )),
-                if (r.intent.isNotEmpty) ...[
+                // A run called home early asks where the player stopped, with
+                // or without an intention: dispatch shows the answer next time.
+                if (r.intent.isNotEmpty || r.recalled) ...[
                   const SizedBox(height: 8),
                   _beat(
                       2,
                       CampDisclosure(
                         key: const Key('reflection-disclosure'),
-                        title: 'Your focus',
-                        summary: _progress == null
-                            ? r.intent
-                            : '${r.intent}\nProgress: ${fieldName(_progress!)}',
+                        title: r.recalled ? 'Where you left off' : 'Your focus',
+                        summary: [
+                          if (r.intent.isNotEmpty) r.intent,
+                          if (_progress != null)
+                            'Progress: ${fieldName(_progress!)}',
+                          if (r.recalled && r.intent.isEmpty)
+                            'A note for next time, if you like',
+                        ].join('\n'),
                         icon: CampMark.hourglass,
                         expanded: _open == 'reflection',
                         onToggle: () => _toggle('reflection'),
@@ -296,40 +304,68 @@ class _DebriefScreenState extends State<DebriefScreen>
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.stretch,
                               children: [
-                                Text('Did you make progress?', style: T.title),
-                                const SizedBox(height: 6),
-                                Text(
-                                    'For your log only. Your answer does not change the rewards.',
-                                    style: T.secondary),
-                                const SizedBox(height: 12),
-                                Wrap(spacing: 8, children: [
-                                  for (final answer in ['YES', 'SOME', 'NO'])
-                                    ChoiceChip(
-                                      key: Key('progress-$answer'),
-                                      label: Text(fieldName(answer)),
-                                      selected: _progress == answer,
-                                      onSelected: (_) {
-                                        setState(() => _progress = answer);
-                                        c.recordProgress(answer,
-                                            note: _note.text);
-                                      },
-                                    ),
-                                ]),
-                                const SizedBox(height: 12),
-                                TextField(
-                                  key: const Key('reflection-note'),
-                                  controller: _note,
-                                  style: T.body,
-                                  maxLines: 2,
-                                  maxLength: 160,
-                                  onChanged: (value) {
-                                    if (_progress != null) {
-                                      c.recordProgress(_progress!, note: value);
-                                    }
-                                  },
-                                  decoration: const InputDecoration(
-                                      labelText: 'Add a note (optional)'),
-                                ),
+                                if (r.recalled) ...[
+                                  Text('Where did you stop?', style: T.title),
+                                  const SizedBox(height: 6),
+                                  Text(
+                                      'Shown when you next plan an expedition, so you can pick it up there.',
+                                      style: T.secondary),
+                                  const SizedBox(height: 8),
+                                  TextField(
+                                    key: const Key('left-off-note'),
+                                    controller: _note,
+                                    style: T.body,
+                                    maxLines: 2,
+                                    maxLength: 160,
+                                    textCapitalization:
+                                        TextCapitalization.sentences,
+                                    onChanged: c.recordLeftOff,
+                                    decoration: const InputDecoration(
+                                        hintText:
+                                            'Back at paragraph three, still need the figures'),
+                                  ),
+                                ],
+                                if (r.intent.isNotEmpty) ...[
+                                  if (r.recalled) const SizedBox(height: 12),
+                                  Text('Did you make progress?',
+                                      style: T.title),
+                                  const SizedBox(height: 6),
+                                  Text(
+                                      'For your log only. Your answer does not change the rewards.',
+                                      style: T.secondary),
+                                  const SizedBox(height: 12),
+                                  Wrap(spacing: 8, children: [
+                                    for (final answer in ['YES', 'SOME', 'NO'])
+                                      ChoiceChip(
+                                        key: Key('progress-$answer'),
+                                        label: Text(fieldName(answer)),
+                                        selected: _progress == answer,
+                                        onSelected: (_) {
+                                          setState(() => _progress = answer);
+                                          c.recordProgress(answer,
+                                              note: _note.text);
+                                        },
+                                      ),
+                                  ]),
+                                ],
+                                if (!r.recalled) ...[
+                                  const SizedBox(height: 12),
+                                  TextField(
+                                    key: const Key('reflection-note'),
+                                    controller: _note,
+                                    style: T.body,
+                                    maxLines: 2,
+                                    maxLength: 160,
+                                    onChanged: (value) {
+                                      if (_progress != null) {
+                                        c.recordProgress(_progress!,
+                                            note: value);
+                                      }
+                                    },
+                                    decoration: const InputDecoration(
+                                        labelText: 'Add a note (optional)'),
+                                  ),
+                                ],
                               ],
                             )),
                       )),

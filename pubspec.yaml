@@ -1,7 +1,7 @@
 name: telos
 description: "Telos — a distraction-free focus timer wrapped in an incremental guild RPG."
 publish_to: 'none'
-version: 1.0.2+40
+version: 1.0.3+41
 
 environment:
   sdk: '>=3.0.0 <4.0.0'
@@ -53,6 +53,9 @@ flutter:
     - assets/art/marks/classes/
     - assets/art/marks/guild/
     - assets/music/
+    # Sounds for a run: lib/services/run_sound.dart. One per id in kRunSounds;
+    # a sound only appears in the app once its file is here.
+    - assets/sounds/
     - assets/legal/privacy_policy.txt
     - assets/fonts/OFL-IBMPlexSans.txt
     - assets/fonts/OFL-IBMPlexSansCondensed.txt

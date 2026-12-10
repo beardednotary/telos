@@ -183,6 +183,14 @@ class _BackupScreenState extends State<BackupScreen> {
                     style: T.secondary),
               ),
             ),
+            if (c.runSounds.isNotEmpty) ...[
+              const SizedBox(height: 8),
+              Text(
+                  'Sounds for runs are chosen when you plan an expedition. '
+                  '${c.runSounds.map((s) => s.credit).join('. ')}.',
+                  key: const Key('run-sound-credits'),
+                  style: T.secondary),
+            ],
             const SizedBox(height: 12),
             CampDisclosure(
               key: const Key('backup-disclosure'),

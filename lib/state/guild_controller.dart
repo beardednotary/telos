@@ -17,6 +17,7 @@ import '../services/music.dart';
 import '../services/persistence.dart';
 import '../services/redeploy.dart';
 import '../services/review_prompt.dart';
+import '../services/run_sound.dart';
 import '../models/guild_identity.dart';
 
 /// Owns the save file, the live run, and every mutation the UI can make.
@@ -28,13 +29,15 @@ class GuildController extends ChangeNotifier with WidgetsBindingObserver {
     LaunchActions? launchActions,
     Music? music,
     ReviewPrompt? reviewPrompt,
+    RunSound? runSound,
     bool launchScreen = false,
   })  : _behindLaunchScreen = launchScreen,
         _alerts = alerts ?? NoopAlerts(),
         _lockScreen = lockScreen ?? NoopLockScreen(),
         _launch = launchActions ?? NoopLaunchActions(),
         _music = music ?? NoopMusic(),
-        _review = reviewPrompt ?? NoopReviewPrompt();
+        _review = reviewPrompt ?? NoopReviewPrompt(),
+        _runSound = runSound ?? NoopRunSound();
 
   final Persistence _store;
   final Alerts _alerts;
@@ -42,6 +45,7 @@ class GuildController extends ChangeNotifier with WidgetsBindingObserver {
   final LaunchActions _launch;
   final Music _music;
   final ReviewPrompt _review;
+  final RunSound _runSound;
 
   GuildState _g = GuildState.fresh();
   GuildState get g => _g;
@@ -58,6 +62,11 @@ class GuildController extends ChangeNotifier with WidgetsBindingObserver {
     _g = await _store.load();
     _unreadableSave = await _store.unreadableSave();
     await _courtesy(_alerts.init);
+    try {
+      _runSounds = await _runSound.available();
+    } catch (e) {
+      debugPrint('Telos: run sounds unavailable: $e');
+    }
     WidgetsBinding.instance.addObserver(this);
     // The app is in the foreground right now; if a run survived a cold start,
     // resume its watch clock.
@@ -72,6 +81,9 @@ class GuildController extends ChangeNotifier with WidgetsBindingObserver {
       // Same for the lock screen countdown, which a force stop can take
       // with it.
       await _showLockScreen(restored);
+      // Killed mid-run, the sound went with the app. Opening Telos again is
+      // a check-in either way; the rain carries on for the rest of the run.
+      await _startRunSound(restored);
     } else {
       // Nothing live: sweep up any countdown left over from a run that ended
       // while the app was dead.
@@ -112,6 +124,7 @@ class GuildController extends ChangeNotifier with WidgetsBindingObserver {
   Future<void> _clearRunAlerts() async {
     await _courtesy(_alerts.cancel);
     await _courtesy(_lockScreen.clear);
+    await _courtesy(_runSound.stop);
   }
 
   /// One line of local bookkeeping per launch: how many times, and on which
@@ -292,7 +305,14 @@ class GuildController extends ChangeNotifier with WidgetsBindingObserver {
       case AppLifecycleState.inactive:
         break; // transient (notification shade, call banner) - ignore
     }
-    _syncTicker();
+    // A run's sound keeps Telos running behind the lock screen; the
+    // countdown has nobody to show itself to there.
+    if (_foreground) {
+      _syncTicker();
+    } else {
+      _ticker?.cancel();
+      _ticker = null;
+    }
   }
 
   void _syncTicker() {
@@ -392,6 +412,7 @@ class GuildController extends ChangeNotifier with WidgetsBindingObserver {
     _syncTicker();
     await _scheduleReturn(run);
     await _showLockScreen(run);
+    await _startRunSound(run);
     await _armCaravan();
     notifyListeners();
   }
@@ -781,6 +802,57 @@ class GuildController extends ChangeNotifier with WidgetsBindingObserver {
     await _save();
     notifyListeners();
     if (askForReview) await _courtesy(_review.request);
+  }
+
+  /// Where the player said they stopped, on the report of a run they
+  /// called home early. Shared with the report's note, which a recalled
+  /// run's report asks for in these words.
+  Future<void> recordLeftOff(String note) async {
+    final r = _g.pendingDebrief;
+    if (r == null) return;
+    r.note = note.trim().isEmpty ? null : note.trim();
+    for (final e in _g.log.where((e) => e.id == r.id)) {
+      e.note = r.note;
+    }
+    await _save();
+    notifyListeners();
+  }
+
+  /// The last run, when it was called home early with a note on where the
+  /// player stopped. Dispatch shows it until the next run goes out, so the
+  /// work can be picked up where it was left rather than from memory.
+  RunRecord? get leftOff {
+    if (_g.active != null || _g.pendingDebrief != null || _g.log.isEmpty) {
+      return null;
+    }
+    final last = _g.log.first;
+    if (!last.recalled || (last.note ?? '').trim().isEmpty) return null;
+    return last;
+  }
+
+  // -- run sound ---------------------------------------------------------------
+
+  Set<String> _runSounds = const {};
+
+  /// The sounds a run can have, in [kRunSounds] order: only those whose
+  /// recordings are in the app.
+  List<RunSoundDef> get runSounds =>
+      [for (final s in kRunSounds) if (_runSounds.contains(s.id)) s];
+
+  /// The chosen sound, or null for silence or a recording no longer there.
+  String? get runSound =>
+      _runSounds.contains(_g.runSound) ? _g.runSound : null;
+
+  Future<void> setRunSound(String? id) async {
+    _g.runSound = id;
+    await _save();
+    notifyListeners();
+  }
+
+  Future<void> _startRunSound(ActiveRun run) async {
+    final id = runSound;
+    if (id == null) return;
+    await _courtesy(() => _runSound.start(id, until: run.endsAt));
   }
 
   /// The full runs after which Telos asks for an App Store rating: the second,
