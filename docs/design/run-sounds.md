@@ -10,7 +10,7 @@ at dispatch once its file is in the bundle.
 | Id | Source | Licence |
 |---|---|---|
 | campfire | "Campfire Crackling" by Mikhail (soundsforyou), Pixabay, item 119594 | Pixabay content licence |
-| rain | "Gentle Rain for Relaxation" by Eryliaa, Pixabay, item 337279 | Pixabay content licence (file not added yet) |
+| rain | "Gentle Rain for Relaxation" by Eryliaa, Pixabay, item 337279 | Pixabay content licence |
 
 ## Preparing a recording
 
@@ -27,4 +27,8 @@ D seconds:
    I=-28, TP=-2, LRA=11 and the measured values (`linear=true`).
 5. Encode AAC at 96 kb/s in an `.m4a`.
 
-The campfire is 132 s and 1.6 MB after this.
+The campfire is 132 s and 1.6 MB after this (2 s trimmed from each end).
+
+The rain source is 8 min 50 s and steady, so its loop is the 3 minutes from
+1:00 to 4:04 with a 4 s crossfade: 180 s and 2.2 MB, at -28.0 LUFS against
+the campfire's -28.9.

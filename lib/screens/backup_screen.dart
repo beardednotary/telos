@@ -185,11 +185,34 @@ class _BackupScreenState extends State<BackupScreen> {
             ),
             if (c.runSounds.isNotEmpty) ...[
               const SizedBox(height: 8),
-              Text(
-                  'Sounds for runs are chosen when you plan an expedition. '
-                  '${c.runSounds.map((s) => s.credit).join('. ')}.',
-                  key: const Key('run-sound-credits'),
-                  style: T.secondary),
+              // In a card of its own, like the camp music above it, so the
+              // credits read as part of Settings rather than a loose note.
+              Container(
+                key: const Key('run-sound-credits'),
+                width: double.infinity,
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+                decoration: BoxDecoration(
+                  color: T.card,
+                  borderRadius: BorderRadius.circular(3),
+                  border: Border.all(color: T.boundary),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text('Sounds for runs', style: T.body),
+                    const SizedBox(height: 4),
+                    Text(
+                        'Chosen when you plan an expedition. They play with '
+                        'your phone locked and fade out as the squad is due '
+                        'home.',
+                        style: T.secondary),
+                    for (final sound in c.runSounds) ...[
+                      const SizedBox(height: 4),
+                      Text('${sound.credit}.', style: T.secondary),
+                    ],
+                  ],
+                ),
+              ),
             ],
             const SizedBox(height: 12),
             CampDisclosure(
@@ -338,7 +361,7 @@ class _BackupScreenState extends State<BackupScreen> {
                 CampLink(
                   key: const Key('settings-licenses'),
                   title: 'Open-source licenses',
-                  detail: 'Fonts, music and software used in Telos',
+                  detail: 'Fonts, music, sounds and software used in Telos',
                   onTap: () => showLicensePage(
                       context: context, applicationName: 'Telos'),
                 ),

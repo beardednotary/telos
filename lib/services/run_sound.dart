@@ -6,13 +6,16 @@ import 'package:flutter/services.dart';
 
 /// A sound the player can choose to hear for the length of a run.
 class RunSoundDef {
-  const RunSoundDef(this.id, this.label, this.credit);
+  const RunSoundDef(this.id, this.label, this.credit, this.licence);
   final String id;
   final String label;
 
   /// Pixabay content licence: free to use in an app, no attribution
   /// required. Credited under Settings anyway, as the camp music is.
   final String credit;
+
+  /// The full entry on the Open-source licenses page.
+  final String licence;
 }
 
 /// The choices, in the order dispatch lists them. Each plays from
@@ -20,12 +23,37 @@ class RunSoundDef {
 /// file is in the bundle, so the feature ships hidden until there is
 /// something to hear.
 const kRunSounds = [
-  RunSoundDef('rain', 'Rain', 'Rain by Eryliaa from Pixabay'),
+  RunSoundDef(
+      'rain',
+      'Rain',
+      'Rain by Eryliaa from Pixabay',
+      '"Gentle Rain for Relaxation" by Eryliaa, from Pixabay.\n'
+          'https://pixabay.com/users/eryliaa-50095874/\n\n'
+          'Used under the Pixabay Content License: '
+          'https://pixabay.com/service/license-summary/'),
   // Trimmed, looped and levelled from the original:
   // docs/design/run-sounds.md.
   RunSoundDef(
-      'campfire', 'Campfire', 'Campfire by Mikhail (soundsforyou) from Pixabay'),
+      'campfire',
+      'Campfire',
+      'Campfire by Mikhail (soundsforyou) from Pixabay',
+      '"Campfire Crackling" by Mikhail (soundsforyou), from Pixabay.\n'
+          'https://pixabay.com/users/soundsforyou-4861230/\n\n'
+          'Trimmed and looped for Telos.\n\n'
+          'Used under the Pixabay Content License: '
+          'https://pixabay.com/service/license-summary/'),
 ];
+
+/// Entries for the Open-source licenses page: one per sound that is in the
+/// app, so a sound without its file is not credited.
+Stream<LicenseEntry> runSoundLicences(RunSound sounds) async* {
+  final present = await sounds.available();
+  for (final s in kRunSounds) {
+    if (present.contains(s.id)) {
+      yield LicenseEntryWithLineBreaks(['${s.label} sound'], s.licence);
+    }
+  }
+}
 
 RunSoundDef? runSoundById(String? id) {
   for (final s in kRunSounds) {

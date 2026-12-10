@@ -28,6 +28,9 @@ Future<void> main() async {
   // JetBrains Mono is SIL OFL 1.1. The licence has to travel with the font,
   // which the bundled asset already does; this puts it in Flutter's standard
   // licence registry too, rather than in a screen of the game.
+  // One instance for the controller and the licence page, which credits
+  // only the sounds whose files are in the app.
+  final runSound = SystemRunSound();
   LicenseRegistry.addLicense(() async* {
     yield LicenseEntryWithLineBreaks(
       const ['IBM Plex Sans'],
@@ -53,6 +56,7 @@ Future<void> main() async {
           'Used under the Pixabay Content License: '
           'https://pixabay.com/service/license-summary/',
     );
+    yield* runSoundLicences(runSound);
   });
   SystemChrome.setSystemUIOverlayStyle(const SystemUiOverlayStyle(
     statusBarColor: Colors.transparent,
@@ -67,7 +71,7 @@ Future<void> main() async {
     launchActions: SystemLaunchActions(),
     music: CampMusic(),
     reviewPrompt: SystemReviewPrompt(),
-    runSound: SystemRunSound(),
+    runSound: runSound,
     launchScreen: true,
   );
   // The launch screen is up while the save loads underneath it.
