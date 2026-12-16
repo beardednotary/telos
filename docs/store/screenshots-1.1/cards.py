@@ -31,15 +31,24 @@ WINDOWS = {
         "01-camp-dusk": 803,
         # The Epic find panel, whole.
         "02-mine-gallery": 512,
+        # Camp from its title row: the guild, the outpost painting and its
+        # caption. The project panel below doesn't fit as well.
+        "04-outpost": 79,
         # INTEGRITY, "Leave it alone.", the hourglass and the first paragraph.
         "05-hourglass": 213,
+        # THIS WEEK, its total and the days, down to Saturday.
+        "06-night-camp": 1160,
     },
     "ipad": {
         "01-camp-dusk": 832,
         # The find and the next project, both whole.
         "02-mine-gallery": 263,
+        # The outpost painting, its caption and the next project, whole.
+        "04-outpost": 245,
         # The whole page, from its title bar.
         "05-hourglass": 24,
+        # THIS WEEK through the tasks, short of "No intention set".
+        "06-night-camp": 768,
     },
 }
 
@@ -47,7 +56,9 @@ SHOTS = [
     "01-camp-dusk",
     "02-mine-gallery",
     "03-path-out",
+    "04-outpost",
     "05-hourglass",
+    "06-night-camp",
     "07-rain",
     "08-rest",
 ]
@@ -60,7 +71,8 @@ def main() -> None:
         for name in SHOTS:
             src = SOURCE / device / f"{name}.png"
             if not src.exists():
-                raise SystemExit(f"missing {src}: run store_cards_test first")
+                print(f"skipped {name} ({device}): no render in {src.parent}")
+                continue
             im = Image.open(src).convert("RGB")
             if im.width != w:
                 raise SystemExit(f"{src} is {im.width} wide, expected {w}")

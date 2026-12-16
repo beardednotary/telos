@@ -39,10 +39,11 @@ rendered at the exact size they're placed at. Don't scale, crop or retouch
 them. If a card is missing, skip that shot and say so. Don't invent an
 interface.
 
-Cards 01, 02, 03, 05, 07 and 08 exist. Card 04 waits on the outpost tiers,
-and card 06 on the "this week" view being merged. To rebuild the cards,
-run `test/store_cards_test.dart` for each device and then
-`python docs/store/screenshots-1.1/cards.py`. Both files explain how.
+All eight cards exist. To rebuild them, run `test/store_cards_test.dart`
+for each device and then `python docs/store/screenshots-1.1/cards.py`. Both
+files explain how. Card 06's scene can only be rendered once the "this
+week" view (PR #20) is merged; until then the test leaves it out and
+`cards.py` keeps the card already made.
 
 ## Layout
 

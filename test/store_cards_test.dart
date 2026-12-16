@@ -253,6 +253,50 @@ void main() {
     c.dispose();
   });
 
+  testWidgets('04 camp grown into an outpost', (t) async {
+    await frame(t);
+    final c = await boot();
+    c.g.credits = 2140;
+    c.g.alloy = 486;
+    c.g.intel = 212;
+    c.g.level = 6;
+    c.g.musicOffered = true;
+    c.g.feedbackAsked = true;
+    c.g.facilities[Facility.forge] = 3;
+    c.g.facilities[Facility.archive] = 2;
+    c.g.campProject = Facility.archive;
+    c.g.unlockedSectors.addAll(['blackstone', 'cinder']);
+    // A guild past 100 hours, the fortified outpost: about three months of
+    // runs, most days, newest first as the log keeps them.
+    const pattern = [
+      ('mosswood', 25, 'Inbox and invoices'),
+      ('blackstone', 45, 'Write the methods chapter'),
+      ('cinder', 60, 'Write the methods chapter'),
+      ('blackstone', 45, 'Quarterly taxes'),
+    ];
+    for (var i = 0; i < 160; i++) {
+      final (sector, minutes, intent) = pattern[i % pattern.length];
+      c.g.log.add(_record(
+        id: 'card-run-$i',
+        sectorId: sector,
+        minutes: minutes,
+        intent: intent,
+        at: DateTime(2026, 12, 14, 9).subtract(Duration(days: i * 4 ~/ 7)),
+      ));
+    }
+    c.g.campRevealed = c.g.campStage;
+    c.g.outpostTierSeen = c.g.outpostTier.number;
+    await t.pumpWidget(_app(c, const HomeScreen()));
+    await t.runAsync(() => precacheImage(
+          AssetImage(c.g.outpostTier.asset),
+          t.element(find.byType(HomeScreen)),
+        ));
+    await t.pumpAndSettle();
+    expect(c.g.outpostTier.number, 5);
+    await _capture(t, '04-outpost');
+    c.dispose();
+  });
+
   testWidgets('05 the Integrity page of the manual', (t) async {
     await frame(t);
     final c = await boot();
