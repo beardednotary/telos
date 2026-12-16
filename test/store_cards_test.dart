@@ -15,6 +15,7 @@ import 'package:telos/models/rest_break.dart';
 import 'package:telos/screens/debrief_screen.dart';
 import 'package:telos/screens/dispatch_screen.dart';
 import 'package:telos/screens/home_screen.dart';
+import 'package:telos/screens/log_screen.dart';
 import 'package:telos/screens/onboarding_screen.dart';
 import 'package:telos/screens/session_screen.dart';
 import 'package:telos/services/persistence.dart';
@@ -24,6 +25,8 @@ import 'package:telos/theme/telos_theme.dart';
 import 'package:telos/widgets/gear_art.dart';
 import 'package:telos/widgets/sector_header.dart';
 import 'package:telos/widgets/wide_layout.dart';
+
+import 'support/archive_fixtures.dart';
 
 /// The interface cards for the 1.1 App Store screenshots
 /// (docs/store/screenshots-1.1.md).
@@ -311,6 +314,36 @@ void main() {
         ));
     await t.pumpAndSettle();
     await _capture(t, '05-hourglass');
+    c.dispose();
+  });
+
+  testWidgets('06 this week in the field log', (t) async {
+    await frame(t);
+    final c = await boot();
+    // The busy week of the field-log golden: Thursday 17 December 2026.
+    RunRecord on(int day, int hour, int minutes, String intent) =>
+        archiveRecord(
+          id: 'w$day-$hour',
+          startedAt: DateTime(2026, 12, day, hour),
+          minutes: minutes,
+          sector: 'mosswood',
+          intent: intent,
+          loot: const [],
+        );
+    c.g.log.addAll([
+      on(17, 9, 25, 'Chapter two'),
+      on(16, 14, 50, 'Chapter two'),
+      on(16, 9, 25, 'Inbox and invoices'),
+      on(15, 10, 90, 'Quarterly taxes'),
+      on(14, 8, 5, ''),
+      on(14, 7, 25, 'Chapter two'),
+      on(13, 20, 15, 'Inbox and invoices'),
+      on(9, 9, 45, 'Last week'),
+    ]);
+    await t.pumpWidget(
+        _app(c, LogScreen(today: DateTime(2026, 12, 17, 12))));
+    await t.pumpAndSettle();
+    await _capture(t, '06-night-camp');
     c.dispose();
   });
 
