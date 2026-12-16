@@ -47,6 +47,7 @@ RunRecord archiveRecord({
   bool recalled = false,
   DateTime? startedAt,
   List<String> loot = const ['retained', 'melted'],
+  int minutes = 25,
 }) =>
     RunRecord(
       id: id,
@@ -55,9 +56,9 @@ RunRecord archiveRecord({
       squad: const ['a1', 'a2'],
       startedAt: startedAt ?? DateTime(2026, 10, 11, 9),
       endedAt: (startedAt ?? DateTime(2026, 10, 11, 9))
-          .add(Duration(seconds: recalled ? 45 : 1500)),
-      plannedMinutes: 25,
-      elapsedSeconds: recalled ? 45 : 1500,
+          .add(Duration(seconds: recalled ? 45 : minutes * 60)),
+      plannedMinutes: minutes,
+      elapsedSeconds: recalled ? 45 : minutes * 60,
       integrity: recalled ? .96 : 1,
       recalled: recalled,
       scraps: recalled,

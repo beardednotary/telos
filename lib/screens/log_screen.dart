@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../data/content.dart';
 import '../models/guild_state.dart';
 import '../models/models.dart';
+import '../services/week_tally.dart';
 import '../state/guild_controller.dart';
 import '../theme/telos_theme.dart';
 import '../widgets/camp_controls.dart';
@@ -28,7 +29,10 @@ String _stamp(BuildContext context, DateTime when) {
 
 /// History is a read-only record. Opening it never resolves or banks a run.
 class LogScreen extends StatelessWidget {
-  const LogScreen({super.key});
+  const LogScreen({super.key, this.today});
+
+  /// Fixes "this week" for previews and tests; the real clock otherwise.
+  final DateTime? today;
 
   @override
   Widget build(BuildContext context) {
@@ -90,6 +94,8 @@ class LogScreen extends StatelessWidget {
                         ],
                       )),
                       if (log.isNotEmpty) ...[
+                        const SizedBox(height: 12),
+                        _ThisWeek(log: log, today: today),
                         const SizedBox(height: 20),
                         Text(
                             log.length >= GuildState.kLogLimit
@@ -121,6 +127,201 @@ class LogScreen extends StatelessWidget {
       ),
     );
   }
+}
+
+/// "1h 20m", or "45 min" under an hour.
+String _span(int seconds) {
+  final m = seconds ~/ 60;
+  if (m < 60) return '$m min';
+  return '${m ~/ 60}h ${(m % 60).toString().padLeft(2, '0')}m';
+}
+
+const _weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+const _weekdayNames = [
+  'Monday',
+  'Tuesday',
+  'Wednesday',
+  'Thursday',
+  'Friday',
+  'Saturday',
+  'Sunday',
+];
+
+/// The week at a glance: time on each day, and what it went to. Totals
+/// only - no goal for the week and no verdict on it.
+class _ThisWeek extends StatefulWidget {
+  const _ThisWeek({required this.log, this.today});
+  final List<RunRecord> log;
+  final DateTime? today;
+
+  @override
+  State<_ThisWeek> createState() => _ThisWeekState();
+}
+
+class _ThisWeekState extends State<_ThisWeek> {
+  /// 0 is this week, -1 last week, and so on.
+  int _back = 0;
+
+  @override
+  Widget build(BuildContext context) {
+    final labels = MaterialLocalizations.of(context);
+    final now = widget.today ?? DateTime.now();
+    final thisWeek = weekStartFor(now, labels.firstDayOfWeekIndex);
+    final start =
+        DateTime(thisWeek.year, thisWeek.month, thisWeek.day + 7 * _back);
+    final week = WeekTally.of(widget.log, start);
+    // The log is newest first; nothing to page back to before its last run.
+    final oldest = widget.log.last.startedAt.toLocal();
+    final canGoBack = oldest.isBefore(start);
+    final today = DateTime(now.year, now.month, now.day);
+    final most = week.daySeconds.fold(0, (a, b) => a > b ? a : b);
+    final title = switch (_back) {
+      0 => 'THIS WEEK',
+      -1 => 'LAST WEEK',
+      _ => 'WEEK OF ${labels.formatShortMonthDay(start).toUpperCase()}',
+    };
+
+    return ExpeditionPanel(
+      key: const Key('this-week'),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(children: [
+            Expanded(
+                child: Text(title,
+                    key: const Key('week-title'), style: T.label)),
+            IconButton(
+              key: const Key('week-back'),
+              tooltip: 'Earlier week',
+              visualDensity: VisualDensity.compact,
+              onPressed: canGoBack ? () => setState(() => _back--) : null,
+              icon: const Icon(Icons.chevron_left, size: 20),
+            ),
+            IconButton(
+              key: const Key('week-forward'),
+              tooltip: 'Later week',
+              visualDensity: VisualDensity.compact,
+              onPressed: _back < 0 ? () => setState(() => _back++) : null,
+              icon: const Icon(Icons.chevron_right, size: 20),
+            ),
+          ]),
+          const SizedBox(height: 4),
+          if (week.runs == 0)
+            Text(
+                _back == 0
+                    ? 'No sessions yet this week.'
+                    : 'No sessions that week.',
+                key: const Key('week-empty'),
+                style: T.secondary)
+          else ...[
+            Text(_span(week.seconds),
+                key: const Key('week-total'), style: T.numeric),
+            const SizedBox(height: 2),
+            Text('${week.runs} ${week.runs == 1 ? 'session' : 'sessions'}',
+                style: T.secondary),
+            const SizedBox(height: 16),
+            for (var i = 0; i < 7; i++)
+              _DayRow(
+                label: _weekdays[week.day(i).weekday - 1],
+                name: _weekdayNames[week.day(i).weekday - 1],
+                seconds: week.daySeconds[i],
+                share: most == 0 ? 0 : week.daySeconds[i] / most,
+                isToday: week.day(i) == today,
+                ahead: week.day(i).isAfter(today),
+              ),
+            const SizedBox(height: 12),
+            const Divider(height: 1),
+            const SizedBox(height: 12),
+            Text('BY TASK', style: T.label),
+            const SizedBox(height: 8),
+            for (final task in week.tasks)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 4),
+                child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(
+                        child: Text(
+                            task.intent.isEmpty
+                                ? 'No intention set'
+                                : task.intent,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: task.intent.isEmpty ? T.secondary : T.body),
+                      ),
+                      const SizedBox(width: 12),
+                      Text(
+                          '${_span(task.seconds)} · ${task.runs} ${task.runs == 1 ? 'session' : 'sessions'}',
+                          style: T.secondary),
+                    ]),
+              ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// One day: a thin bar against the week's longest day, and its time.
+class _DayRow extends StatelessWidget {
+  const _DayRow({
+    required this.label,
+    required this.name,
+    required this.seconds,
+    required this.share,
+    required this.isToday,
+    required this.ahead,
+  });
+  final String label;
+  final String name;
+  final int seconds;
+  final double share;
+  final bool isToday;
+  final bool ahead;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+        label: seconds == 0 ? '$name, none' : '$name, ${_span(seconds)}',
+        child: ExcludeSemantics(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 3),
+            child: Row(children: [
+              SizedBox(
+                width: 40,
+                child: Text(label,
+                    style: isToday
+                        ? T.secondary.copyWith(color: T.text)
+                        : T.secondary),
+              ),
+              Expanded(
+                child: LayoutBuilder(
+                  builder: (context, box) => Align(
+                    alignment: Alignment.centerLeft,
+                    child: Container(
+                      height: 6,
+                      width: seconds == 0
+                          ? 0
+                          // A sliver at least, so a short day still shows.
+                          : (box.maxWidth * share).clamp(4.0, box.maxWidth),
+                      decoration: BoxDecoration(
+                        color: T.amber,
+                        borderRadius: BorderRadius.circular(3),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              SizedBox(
+                width: 64,
+                child: Text(
+                    seconds == 0 ? (ahead ? '' : '–') : _span(seconds),
+                    textAlign: TextAlign.end,
+                    style: T.secondary),
+              ),
+            ]),
+          ),
+        ),
+      );
 }
 
 class _Total extends StatelessWidget {
