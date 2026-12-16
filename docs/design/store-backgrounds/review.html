@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Telos · Store background review</title>
+<style>
+  :root { color-scheme: dark; background: #151a18; color: #e8e1ce; font: 15px/1.45 system-ui, sans-serif; accent-color: #d3b779; }
+  body { max-width: 1320px; margin: auto; padding: 26px 3vw 42px; }
+  h1 { font: 500 2rem Georgia, serif; margin: 0 0 8px; }
+  p { color: #bcc2b6; max-width: 80ch; margin: 6px 0; }
+  nav { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 24px; padding: 14px 0; margin-bottom: 10px; }
+  label { padding-block: 6px; cursor: pointer; }
+  input { margin: 0 5px 0 0; }
+  main { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 26px 16px; }
+  figure { margin: 0; }
+  figure a { display: block; }
+  .frame { position: relative; width: 100%; aspect-ratio: 3/4; margin: auto; }
+  .frame img { display: block; width: 100%; height: 100%; object-fit: cover; position: absolute; }
+  body:has(#phone:checked) .frame { width: 61.367%; aspect-ratio: 1320/2868; }
+  body:has(#safe:checked) .frame { width: 55%; aspect-ratio: 33/80; }
+  body:has(#guides:checked) .frame::after { content: ""; position: absolute; inset: 0; pointer-events: none;
+    background: linear-gradient(to bottom, #e8e1ce18 22%, #e8e1ce99 22% calc(22% + 1px),
+      transparent calc(22% + 1px) 28%, #d3b77999 28% calc(28% + 1px), #151a18cb calc(28% + 1px) 62%,
+      #d3b77999 62% calc(62% + 1px), transparent calc(62% + 1px) 95%, #e8e1ce99 95% calc(95% + 1px), #151a1899 calc(95% + 1px)); }
+  img { display: block; width: 100%; }
+  figcaption { text-align: center; padding-top: 10px; color: #d3b779; }
+  footer { margin: 36px auto 0; max-width: 720px; }
+  @media(max-width: 900px) { main { grid-template-columns: repeat(2,minmax(0,1fr)); } }
+  @media(max-width: 520px) { main { grid-template-columns: 1fr; } }
+</style>
+<body>
+<h1>Telos · Store backgrounds</h1>
+<p>Compare the full painting with the phone crop and the narrower centre strip. Guides shade the headline area, the interface from 28% to 62%, and the bottom 5%. Select a painting to open its PNG.</p>
+<nav aria-label="Review settings">
+  <label><input name="crop" type="radio" checked>iPad · full frame</label>
+  <label><input name="crop" type="radio" id="phone">iPhone · 1320 × 2868</label>
+  <label><input name="crop" type="radio" id="safe">Centre 55%</label>
+  <label><input type="checkbox" id="guides">Show guides</label>
+</nav>
+<main>
+  <figure><a class="frame" href="sources/01-camp-dusk.png"><img src="sources/01-camp-dusk.png" alt="Two travellers ready to leave camp at dusk"></a><figcaption>01 · Camp at dusk</figcaption></figure>
+  <figure><a class="frame" href="sources/02-mine-gallery.png"><img src="sources/02-mine-gallery.png" alt="A recovered harness by lantern light in the mine"></a><figcaption>02 · Mine gallery</figcaption></figure>
+  <figure><a class="frame" href="sources/03-path-out.png"><img src="sources/03-path-out.png" alt="Two travellers walking down the misty service road"></a><figcaption>03 · The path out</figcaption></figure>
+  <figure><a class="frame" href="sources/04-outpost.png"><img src="sources/04-outpost.png" alt="A walled outpost with its new forge, hall and watchtower"></a><figcaption>04 · Fortified outpost</figcaption></figure>
+  <figure><a class="frame" href="sources/05-hourglass.png"><img src="sources/05-hourglass.png" alt="An hourglass and empty camp stool beside the road"></a><figcaption>05 · Hourglass</figcaption></figure>
+  <figure><a class="frame" href="sources/06-night-camp.png"><img src="sources/06-night-camp.png" alt="Two sleepers under canvas"></a><figcaption>06 · Night camp</figcaption></figure>
+  <figure><a class="frame" href="sources/07-rain.png"><img src="sources/07-rain.png" alt="Writing and mending gear in the rain"></a><figcaption>07 · Camp in the rain</figcaption></figure>
+  <figure><a class="frame" href="sources/08-rest.png"><img src="sources/08-rest.png" alt="A kettle on the fire between two seated travellers"></a><figcaption>08 · Rest by the fire</figcaption></figure>
+</main>
+<footer><figure><a href="sources/08-rest-landscape.png"><img src="sources/08-rest-landscape.png" alt="The campfire break in landscape"></a><figcaption>08 · In-app break · 1536 × 1024</figcaption></figure></footer>
+</body>
+</html>

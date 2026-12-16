@@ -135,6 +135,7 @@ class _HomeScreenState extends State<HomeScreen> {
         min(g.credits / costCredits, g.alloy / costAlloy).clamp(0.0, 1.0);
     final contracts = c.claimableContracts;
     final stage = c.campStage;
+    final resting = c.restBreak?.phaseAt(c.now) == BreakPhase.resting;
 
     return Scaffold(
       body: SafeArea(
@@ -184,12 +185,15 @@ class _HomeScreenState extends State<HomeScreen> {
                       BoxDecoration(border: Border.all(color: T.boundary)),
                   child: Column(children: [
                     // A mood illustration of camp, not the selected squad.
+                    // During a break it is the squad resting by the fire,
+                    // boots off, until the break is over.
                     Image.asset(
-                      'assets/art/camp.webp',
+                      resting ? 'assets/art/rest.webp' : 'assets/art/camp.webp',
+                      key: Key(resting ? 'camp-art-rest' : 'camp-art'),
                       height: SectorHeader.heightFor(context),
                       width: double.infinity,
                       fit: BoxFit.cover,
-                      alignment: const Alignment(0, .15),
+                      alignment: Alignment(0, resting ? .1 : .15),
                       excludeFromSemantics: true,
                     ),
                     Padding(
@@ -202,8 +206,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         const SizedBox(width: 8),
                         Flexible(
                             child: Text(
-                                c.restBreak?.phaseAt(c.now) ==
-                                        BreakPhase.resting
+                                resting
                                     ? 'Resting.'
                                     : 'Ready when you are.',
                                 style: T.secondary,

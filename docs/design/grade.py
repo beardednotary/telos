@@ -106,11 +106,17 @@ def _desaturate_warm(a: np.ndarray, factor: float) -> np.ndarray:
     return grey + (a - grey) * scale[..., None]
 
 
-def grade_array(a: np.ndarray, warm_cap: float | None = None) -> np.ndarray:
-    paper, ink = _paper_and_ink(a)
-    span = np.maximum(paper - ink, 1.0)
-    out = ink + (a - ink) * (TARGET_PAPER - ink) / span
-    out = np.clip(out, 0, 255)
+def grade_array(
+    a: np.ndarray, warm_cap: float | None = None, paper: bool = True
+) -> np.ndarray:
+    """[paper] False skips step 1, for art keyed darker on purpose (the
+    store backgrounds), whose lightest tones are highlights, not paper."""
+    out = a
+    if paper:
+        paper_rgb, ink = _paper_and_ink(a)
+        span = np.maximum(paper_rgb - ink, 1.0)
+        out = ink + (a - ink) * (TARGET_PAPER - ink) / span
+        out = np.clip(out, 0, 255)
 
     if warm_cap is not None:
         # Measure on a small copy, the way the art board does, then apply the

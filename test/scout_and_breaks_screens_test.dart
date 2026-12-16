@@ -82,6 +82,8 @@ void main() {
     await mount(t, c!, const HomeScreen());
     expect(find.byKey(const Key('break-panel')), findsOneWidget);
     expect(find.byKey(const Key('break-clock')), findsOneWidget);
+    expect(find.byKey(const Key('camp-art-rest')), findsOneWidget);
+    expect(find.text('Resting.'), findsOneWidget);
     expect(find.textContaining('Round 2 of 4'), findsOneWidget);
     expect(find.byKey(const Key('camp-dispatch')), findsNothing);
     expect(find.text('Send them again · 25 min · Mosswood Verge'),
@@ -112,6 +114,8 @@ void main() {
     );
     await mount(t, c, const HomeScreen());
     expect(find.textContaining('Another?'), findsOneWidget);
+    expect(find.byKey(const Key('camp-art')), findsOneWidget);
+    expect(find.byKey(const Key('camp-art-rest')), findsNothing);
     expect(find.text('Not now'), findsOneWidget);
     await t.runAsync(() async {
       await t.tap(find.byKey(const Key('end-break')));
