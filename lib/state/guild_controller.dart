@@ -8,6 +8,7 @@ import '../data/content.dart';
 import '../models/caravan.dart';
 import '../models/guild_state.dart';
 import '../models/models.dart';
+import '../models/outpost_tier.dart';
 import '../models/rest_break.dart';
 import '../services/alerts.dart';
 import '../services/contracts.dart';
@@ -809,9 +810,18 @@ class GuildController extends ChangeNotifier with WidgetsBindingObserver {
     notifyListeners();
   }
 
+  /// The tier camp has grown to since a report last said so, if it has.
+  /// Only time on runs moves the tier, so a report is where it is told.
+  OutpostTier? get campGrew {
+    final tier = _g.outpostTier;
+    return tier.number > _g.outpostTierSeen ? tier : null;
+  }
+
   Future<void> dismissDebrief({bool reviewOk = true}) async {
     final record = _g.pendingDebrief;
     _g.pendingDebrief = null;
+    // Told once: the report that showed the grown camp is closing.
+    if (record != null) _g.outpostTierSeen = _g.outpostTier.number;
     // Not when the player is heading straight back out: the prompt would
     // land on the next run. The milestone stays due for the next report.
     final askForReview = reviewOk && record != null && _reviewDue(record);

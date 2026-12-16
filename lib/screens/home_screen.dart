@@ -11,6 +11,7 @@ import '../services/redeploy.dart';
 import '../state/guild_controller.dart';
 import '../theme/telos_theme.dart';
 import '../widgets/camp_controls.dart';
+import '../widgets/camp_painting.dart';
 import '../widgets/contract_board.dart';
 import '../widgets/expedition_widgets.dart';
 import '../widgets/feedback_action.dart';
@@ -184,18 +185,25 @@ class _HomeScreenState extends State<HomeScreen> {
                   decoration:
                       BoxDecoration(border: Border.all(color: T.boundary)),
                   child: Column(children: [
-                    // A mood illustration of camp, not the selected squad.
-                    // During a break it is the squad resting by the fire,
-                    // boots off, until the break is over.
-                    Image.asset(
-                      resting ? 'assets/art/rest.webp' : 'assets/art/camp.webp',
-                      key: Key(resting ? 'camp-art-rest' : 'camp-art'),
-                      height: SectorHeader.heightFor(context),
-                      width: double.infinity,
-                      fit: BoxFit.cover,
-                      alignment: Alignment(0, resting ? .1 : .15),
-                      excludeFromSemantics: true,
-                    ),
+                    // Camp as the guild's hours have built it. During a
+                    // break it is the squad resting by the fire, boots
+                    // off, until the break is over.
+                    if (resting)
+                      Image.asset(
+                        'assets/art/rest.webp',
+                        key: const Key('camp-art-rest'),
+                        height: SectorHeader.heightFor(context),
+                        width: double.infinity,
+                        fit: BoxFit.cover,
+                        alignment: const Alignment(0, .1),
+                        excludeFromSemantics: true,
+                      )
+                    else
+                      CampPainting(
+                        key: const Key('camp-art'),
+                        tier: g.outpostTier,
+                        height: SectorHeader.heightFor(context),
+                      ),
                     Padding(
                       padding: const EdgeInsets.symmetric(
                           horizontal: 12, vertical: 8),

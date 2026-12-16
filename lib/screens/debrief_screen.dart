@@ -4,11 +4,13 @@ import 'package:provider/provider.dart';
 import '../data/content.dart';
 import '../models/guild_state.dart';
 import '../models/models.dart';
+import '../models/outpost_tier.dart';
 import '../state/guild_controller.dart';
 import '../theme/telos_theme.dart';
 import '../widgets/gear_art.dart';
 import '../widgets/mark_plate.dart';
 import '../widgets/camp_controls.dart';
+import '../widgets/camp_painting.dart';
 import '../widgets/caravan_header.dart';
 import '../widgets/expedition_widgets.dart';
 import '../widgets/share_cards.dart';
@@ -150,6 +152,10 @@ class _DebriefScreenState extends State<DebriefScreen>
                 if (_milestone(c) case final milestone?) ...[
                   const SizedBox(height: 16),
                   _beat(2, milestone),
+                ],
+                if (c.campGrew case final tier?) ...[
+                  const SizedBox(height: 16),
+                  _beat(2, _campGrew(c.g, tier)),
                 ],
                 const SizedBox(height: 16),
                 _beat(
@@ -494,6 +500,28 @@ class _DebriefScreenState extends State<DebriefScreen>
       ],
     ));
   }
+
+  /// Camp has reached a new tier. Said once, with the new painting, and
+  /// in terms of what was done: no next threshold to chase.
+  Widget _campGrew(GuildState g, OutpostTier tier) => ExpeditionPanel(
+      key: const Key('debrief-camp-grew'),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          CampPainting(tier: tier, height: 150),
+          const SizedBox(height: 14),
+          Text('THE CAMP HAS GROWN',
+              textAlign: TextAlign.center,
+              style: T.label.copyWith(color: T.amber)),
+          const SizedBox(height: 12),
+          Text(tier.name, textAlign: TextAlign.center, style: T.display),
+          const SizedBox(height: 10),
+          Text(tier.scene, textAlign: TextAlign.center, style: T.body),
+          const SizedBox(height: 10),
+          Text('Built with ${g.totalFocusMinutes ~/ 60} hours of focus.',
+              textAlign: TextAlign.center, style: T.secondary),
+        ],
+      ));
 
   /// The caravan's beat: whether the squad left with it, what it said, and
   /// what it handed over. Only for a run that went out with it or after it.

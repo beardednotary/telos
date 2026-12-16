@@ -4,6 +4,7 @@ import '../data/content.dart';
 import 'caravan.dart';
 import 'guild_identity.dart';
 import 'models.dart';
+import 'outpost_tier.dart';
 import 'rest_break.dart';
 
 /// The entire save file. One object, serialised to JSON.
@@ -127,6 +128,11 @@ class GuildState {
   /// told nothing.
   int campRevealed;
 
+  /// The furthest outpost tier a report has announced. A save from before
+  /// tiers starts at 1, so a player who already has the hours is shown
+  /// their grown camp once, on their next report.
+  int outpostTierSeen;
+
   /// Whether and how the report offers breaks. See models/rest_break.dart.
   BreakPrefs breakPrefs;
 
@@ -175,6 +181,7 @@ class GuildState {
     this.reviewPrompts = 0,
     this.runSound,
     this.campRevealed = 0,
+    this.outpostTierSeen = 1,
     this.breakPrefs = const BreakPrefs(),
     this.restBreak,
   })  : trimmed = trimmed ?? LogTally(),
@@ -271,6 +278,9 @@ class GuildState {
 
   /// 0 before the first return, 1 after it, 2 from the third on.
   int get campStage => kCampStageRuns.where((n) => expeditions >= n).length;
+
+  /// How far camp has grown, from total focus time.
+  OutpostTier get outpostTier => outpostTierFor(totalFocusMinutes);
 
   /// Expeditions that ran their full time rather than being called home.
   int get completedRuns => max(0, expeditions - recalledRuns);
@@ -380,6 +390,7 @@ class GuildState {
         'reviewPrompts': reviewPrompts,
         'runSound': runSound,
         'campRevealed': campRevealed,
+        'outpostTierSeen': outpostTierSeen,
         'breakPrefs': breakPrefs.toJson(),
         'restBreak': restBreak?.toJson(),
       };
@@ -468,6 +479,7 @@ class GuildState {
     );
     // An older save has met everything at its stage already.
     state.campRevealed = j['campRevealed'] as int? ?? state.campStage;
+    state.outpostTierSeen = j['outpostTierSeen'] as int? ?? 1;
     return state;
   }
 }

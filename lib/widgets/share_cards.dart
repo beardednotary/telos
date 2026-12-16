@@ -10,8 +10,10 @@ import '../data/content.dart';
 import '../models/guild_identity.dart';
 import '../models/guild_state.dart';
 import '../models/models.dart';
+import '../models/outpost_tier.dart';
 import '../theme/telos_theme.dart';
 import 'camp_controls.dart';
+import 'camp_painting.dart';
 import 'gear_art.dart';
 import 'guild_sigil.dart';
 import 'management_widgets.dart';
@@ -198,11 +200,9 @@ class TotalsCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final art = Image.asset('assets/art/camp.webp',
-        height: story ? 300 : 150,
-        fit: BoxFit.cover,
-        alignment: const Alignment(0, .15),
-        excludeFromSemantics: true);
+    // The camp those hours built.
+    final art = CampPainting(
+        tier: outpostTierFor(focusMinutes), height: story ? 300 : 150);
     final record =
         Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Row(children: [
