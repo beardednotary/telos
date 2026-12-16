@@ -45,6 +45,16 @@ class FakeAlerts implements Alerts {
   @override
   Future<void> scheduleCaravan(List<CaravanNotice> notices) async =>
       caravanArmed.add(notices);
+
+  final List<DateTime> breakEnds = [];
+  int breakCancels = 0;
+
+  @override
+  Future<void> scheduleBreakEnd({required DateTime at}) async =>
+      breakEnds.add(at);
+
+  @override
+  Future<void> cancelBreakEnd() async => breakCancels++;
 }
 
 void main() {

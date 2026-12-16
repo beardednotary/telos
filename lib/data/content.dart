@@ -72,7 +72,10 @@ const Map<String, ClassDef> kClasses = {
 
 // ---------------------------------------------------------------------------
 // SECTORS
-// minMinutes is the gate that makes long focus blocks meaningful.
+// minMinutes is the gate that makes long focus blocks meaningful. Mosswood's
+// is five, so a five-minute scout is enough to get started. Gear attempts
+// grow in proportion to the run (ExpeditionEngine.gearRollsFor), so a scout
+// never out-finds a longer run.
 // ---------------------------------------------------------------------------
 const List<Sector> kSectors = [
   Sector(
@@ -82,7 +85,7 @@ const List<Sector> kSectors = [
     designation: 'SECTOR 01',
     blurb: 'Overgrown perimeter. Low risk, quick returns.',
     kind: 'RECON',
-    minMinutes: 10,
+    minMinutes: 5,
     nominalMinutes: 25,
     creditsPerMin: 5.0,
     alloyPerMin: 0.45,
@@ -553,7 +556,21 @@ const List<String> kNames = [
 // ---------------------------------------------------------------------------
 // DURATION PRESETS - the pre-session choice.
 // ---------------------------------------------------------------------------
-const List<int> kDurations = [15, 25, 45, 60, 90, 120];
+const List<int> kDurations = [5, 15, 25, 45, 60, 90, 120];
+
+/// A run shorter than this is a scout: enough to get started, and paid by the
+/// minute like any run. Its report offers ten more minutes rather than a
+/// break, and it counts toward run contracts by its minutes. Class window
+/// bonuses start at ten too, so a scout never gets one.
+const int kScoutBelowMinutes = 10;
+
+/// Scouting minutes that count as one run on a contract that counts runs.
+/// Fifteen, so three scouts are one run: they count, just not as much as the
+/// sessions the contract is asking for.
+const int kScoutMinutesPerContractRun = 15;
+
+/// A completed run under [kScoutBelowMinutes].
+bool isScoutLength(num minutes) => minutes < kScoutBelowMinutes;
 
 String durationTier(int minutes) {
   if (minutes < 20) return 'SCOUTING';

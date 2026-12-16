@@ -182,8 +182,10 @@ void main() {
         guild: g, sector: sectorById('cinder'), members: g.roster, minutes: 45);
     expect(hollow.alloy, greaterThan(archive.alloy));
     expect(archive.intel, greaterThan(hollow.intel));
-    expect(hollow.gearAttempts, 2);
-    expect(archive.gearAttempts, 1);
+    // 45 minutes is full depth at the Hollow and three-quarters of the way
+    // at the Archive, so the Hollow gives more gear-finding attempts.
+    expect(hollow.gearRolls, closeTo(2, 1e-9));
+    expect(archive.gearRolls, closeTo(1.5, 1e-9));
   });
 
   test('overlapping starts wait for one permission request and one dispatch',
@@ -264,11 +266,11 @@ void main() {
     final c = await boot();
     await mount(t, c, const DispatchScreen());
     await tap(t, find.byKey(const Key('custom-duration')));
-    expect(find.text('10–180 minutes, in five-minute steps.'), findsOneWidget);
+    expect(find.text('5–180 minutes, in five-minute steps.'), findsOneWidget);
     await t.drag(find.byType(Slider), const Offset(-800, 0));
     await t.pumpAndSettle();
     await tap(t, find.byKey(const Key('confirm-duration')));
-    expect(find.text('Deploy · 10 minutes'), findsOneWidget);
+    expect(find.text('Deploy · 5 minutes'), findsOneWidget);
     expect(find.textContaining('No destination fits'), findsNothing);
     expect(t.takeException(), isNull);
   });

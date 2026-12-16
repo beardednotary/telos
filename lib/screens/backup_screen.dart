@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../models/guild_state.dart';
+import '../models/rest_break.dart';
 import '../services/backup.dart';
 import '../services/feedback_mail.dart';
 import '../services/music.dart';
@@ -214,6 +215,8 @@ class _BackupScreenState extends State<BackupScreen> {
                 ),
               ),
             ],
+            const SizedBox(height: 8),
+            const _BreakSettings(),
             const SizedBox(height: 12),
             CampDisclosure(
               key: const Key('backup-disclosure'),
@@ -512,4 +515,71 @@ class _BuildInfo extends StatelessWidget {
               style: T.secondary),
         ),
       );
+}
+
+/// Whether reports offer a break, and how long breaks and rounds are.
+class _BreakSettings extends StatelessWidget {
+  const _BreakSettings();
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.watch<GuildController>();
+    final prefs = c.g.breakPrefs;
+    Widget choices(String label, String key, List<int> options, int value,
+            String Function(int) text, BreakPrefs Function(int) pick) =>
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(label, style: T.secondary),
+              const SizedBox(height: 6),
+              Wrap(spacing: 8, runSpacing: 4, children: [
+                for (final o in options)
+                  ChoiceChip(
+                    key: Key('$key-$o'),
+                    label: Text(text(o)),
+                    selected: value == o,
+                    onSelected: (_) => c.setBreakPrefs(pick(o)),
+                  ),
+              ]),
+            ],
+          ),
+        );
+    return Material(
+      key: const Key('settings-breaks-card'),
+      color: T.card,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(3),
+        side: const BorderSide(color: T.boundary),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SwitchListTile(
+            key: const Key('settings-breaks'),
+            value: prefs.on,
+            onChanged: (on) => c.setBreakPrefs(prefs.copyWith(on: on)),
+            activeThumbColor: T.amber,
+            title: const Text('Breaks', style: T.body),
+            subtitle: Text(
+                'A report can offer a break, with one notice when it ends. '
+                'Breaks never touch Integrity, and stopping costs nothing.',
+                style: T.secondary),
+          ),
+          if (prefs.on) ...[
+            choices('Short break', 'break-short', kShortBreakChoices,
+                prefs.shortMinutes, (m) => '$m min',
+                (m) => prefs.copyWith(shortMinutes: m)),
+            choices('Long break', 'break-long', kLongBreakChoices,
+                prefs.longMinutes, (m) => '$m min',
+                (m) => prefs.copyWith(longMinutes: m)),
+            choices('Long break after', 'break-rounds', kRoundChoices,
+                prefs.rounds, (n) => '$n rounds',
+                (n) => prefs.copyWith(rounds: n)),
+          ],
+        ],
+      ),
+    );
+  }
 }

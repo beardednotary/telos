@@ -4,6 +4,7 @@ import '../data/content.dart';
 import 'caravan.dart';
 import 'guild_identity.dart';
 import 'models.dart';
+import 'rest_break.dart';
 
 /// The entire save file. One object, serialised to JSON.
 class GuildState {
@@ -126,6 +127,12 @@ class GuildState {
   /// told nothing.
   int campRevealed;
 
+  /// Whether and how the report offers breaks. See models/rest_break.dart.
+  BreakPrefs breakPrefs;
+
+  /// The break the player is on, or has just finished, if any.
+  RestBreak? restBreak;
+
   GuildState({
     required this.guildName,
     this.guildSigil = GuildSigil.lantern,
@@ -168,6 +175,8 @@ class GuildState {
     this.reviewPrompts = 0,
     this.runSound,
     this.campRevealed = 0,
+    this.breakPrefs = const BreakPrefs(),
+    this.restBreak,
   })  : trimmed = trimmed ?? LogTally(),
         contracts = contracts ?? <Contract>[],
         openDays = openDays ?? <String>[];
@@ -371,6 +380,8 @@ class GuildState {
         'reviewPrompts': reviewPrompts,
         'runSound': runSound,
         'campRevealed': campRevealed,
+        'breakPrefs': breakPrefs.toJson(),
+        'restBreak': restBreak?.toJson(),
       };
 
   factory GuildState.fromJson(Map<String, dynamic> j) {
@@ -452,6 +463,8 @@ class GuildState {
       feedbackAsked: j['feedbackAsked'] as bool? ?? false,
       reviewPrompts: j['reviewPrompts'] as int? ?? 0,
       runSound: j['runSound'] as String?,
+      breakPrefs: BreakPrefs.fromJson(j['breakPrefs']),
+      restBreak: RestBreak.fromJson(j['restBreak']),
     );
     // An older save has met everything at its stage already.
     state.campRevealed = j['campRevealed'] as int? ?? state.campStage;

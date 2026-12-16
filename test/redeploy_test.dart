@@ -89,7 +89,7 @@ void main() {
     });
 
     test('a duration too short for anything is not offered', () {
-      final g = guild([rec(minutes: 5)]);
+      final g = guild([rec(minutes: 4)]);
       expect(recentDispatches(g), isEmpty);
     });
 

@@ -64,6 +64,10 @@ String contractProgress(Contract c) => switch (c.kind) {
       ContractKind.longRun => '${c.progress} / ${c.target} min · best run',
       ContractKind.minutes => '${c.progress} / ${c.target} min',
       ContractKind.memberLevel => 'Level ${c.progress} / ${c.target}',
+      // Scouting minutes banked toward the next run, so a scout that moved
+      // nothing on the meter still shows it counted.
+      _ when c.scoutMinutes >= 1 && !c.done =>
+        '${c.progress} / ${c.target} · scouting ${c.scoutMinutes.floor()} / $kScoutMinutesPerContractRun min',
       _ => '${c.progress} / ${c.target}',
     };
 

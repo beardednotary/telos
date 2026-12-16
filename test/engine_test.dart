@@ -56,7 +56,7 @@ void main() {
   group('resolution', () {
     test('a run under the sector minimum yields scraps and no salvage', () {
       final g = GuildState.fresh();
-      final r = run(id: 's1', sector: 'mosswood', minutes: 5);
+      final r = run(id: 's1', sector: 'mosswood', minutes: 3);
       final res = ExpeditionEngine.resolve(
         run: r,
         guild: g,
@@ -257,7 +257,7 @@ void main() {
     test('a scraps run still recovers one - the app never withholds story '
         'as a punishment for a short session', () {
       final guild = g();
-      final res = resolveIn(guild, 'r1', minutes: 5);
+      final res = resolveIn(guild, 'r1', minutes: 3);
       expect(res.record.scraps, isTrue);
       expect(res.record.priorSurvey, isNotNull);
     });

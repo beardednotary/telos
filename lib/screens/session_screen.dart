@@ -88,6 +88,14 @@ class SessionScreen extends StatelessWidget {
                             done ? 'The squad has returned.' : 'Back at $back.',
                             textAlign: TextAlign.center,
                             style: T.secondary),
+                        if (run.round > 1) ...[
+                          const SizedBox(height: 6),
+                          Text(
+                              'Round ${c.g.breakPrefs.showRound(run.round)} of ${c.g.breakPrefs.rounds}',
+                              key: const Key('session-round'),
+                              textAlign: TextAlign.center,
+                              style: T.secondary),
+                        ],
                       ]),
                 ),
                 Column(

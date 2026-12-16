@@ -59,12 +59,16 @@ class _DebriefScreenState extends State<DebriefScreen>
         child: child,
       );
 
-  Future<void> _return() async {
+  Future<void> _return() =>
+      _leave(() => context.read<GuildController>().dismissDebrief());
+
+  /// Every way off the report: saves the progress answer first, once.
+  Future<void> _leave(Future<void> Function() then) async {
     if (_leaving) return;
     setState(() => _leaving = true);
     final c = context.read<GuildController>();
     if (_progress != null) await c.recordProgress(_progress!, note: _note.text);
-    await c.dismissDebrief();
+    await then();
   }
 
   @override
@@ -373,11 +377,32 @@ class _DebriefScreenState extends State<DebriefScreen>
               ],
             )),
             ExpeditionFooter(
-                child: CampButton(
-              key: const Key('return-to-camp'),
-              label: 'Return to camp',
-              primary: true,
-              onPressed: _leaving ? null : _return,
+                child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                CampButton(
+                  key: const Key('return-to-camp'),
+                  label: 'Return to camp',
+                  primary: true,
+                  onPressed: _leaving ? null : _return,
+                ),
+                if (c.offersKeepGoing(r))
+                  CampButton(
+                    key: const Key('keep-going'),
+                    label:
+                        'Keep going · ${GuildController.keepGoingMinutes} more minutes',
+                    onPressed: _leaving ? null : () => _leave(c.keepGoing),
+                  )
+                else if (c.breakOffer(r) case final minutes?)
+                  CampButton(
+                    key: const Key('take-break'),
+                    label: r.round > 1 || c.g.breakPrefs.longAfter(r.round)
+                        ? 'Round ${c.g.breakPrefs.showRound(r.round)} of ${c.g.breakPrefs.rounds} done · take a $minutes-minute break'
+                        : 'Take a $minutes-minute break',
+                    onPressed: _leaving ? null : () => _leave(c.takeBreak),
+                  ),
+              ],
             )),
           ]),
         ),

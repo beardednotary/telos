@@ -84,11 +84,29 @@ class ContractBoard {
           g.vault.where((v) => v.uid == uid).firstOrNull?.defId,
     };
 
+    // A scout counts toward run-counting contracts by its minutes, banked on
+    // the contract until they make up a run. Contracts that measure (minutes,
+    // best haul, longest run, level) take it as measured.
+    final scoutMinutes = !rec.scraps && isScoutLength(rec.elapsedSeconds / 60)
+        ? rec.elapsedSeconds / 60
+        : null;
+    void countRun(Contract c) {
+      if (scoutMinutes == null) {
+        c.progress += 1;
+        return;
+      }
+      c.scoutMinutes += scoutMinutes;
+      while (c.scoutMinutes >= kScoutMinutesPerContractRun) {
+        c.scoutMinutes -= kScoutMinutesPerContractRun;
+        c.progress += 1;
+      }
+    }
+
     for (final c in g.contracts) {
       if (c.done) continue;
       switch (c.kind) {
         case ContractKind.sectorRuns:
-          if (rec.sectorId == c.sectorId && !rec.scraps) c.progress += 1;
+          if (rec.sectorId == c.sectorId && !rec.scraps) countRun(c);
         case ContractKind.haul:
           final got = switch (c.res!) {
             Res.credits => rec.credits,
@@ -99,17 +117,17 @@ class ContractBoard {
           // than a running total.
           if (got > c.progress) c.progress = got;
         case ContractKind.cleanRuns:
-          if (rec.integrity >= 0.999 && !rec.scraps) c.progress += 1;
+          if (rec.integrity >= 0.999 && !rec.scraps) countRun(c);
         case ContractKind.longRun:
           if (rec.elapsedMinutes > c.progress) c.progress = rec.elapsedMinutes;
         case ContractKind.minutes:
           c.progress += rec.elapsedMinutes;
         case ContractKind.classRuns:
-          if (classes.contains(c.classId) && !rec.scraps) c.progress += 1;
+          if (classes.contains(c.classId) && !rec.scraps) countRun(c);
         case ContractKind.fullDepth:
           if (rec.sectorId == c.sectorId && depth >= 1.0) c.progress += 1;
         case ContractKind.sectorReturn:
-          if (rec.sectorId == c.sectorId && !rec.scraps) c.progress += 1;
+          if (rec.sectorId == c.sectorId && !rec.scraps) countRun(c);
         case ContractKind.memberLevel:
           // Runs bank XP before contracts advance, so this is the new level.
           final m = g.memberById(c.memberId!);
@@ -118,22 +136,22 @@ class ContractBoard {
           if (rec.sectorId == c.sectorId &&
               carried.contains(c.gearDefId) &&
               !rec.scraps) {
-            c.progress += 1;
+            countRun(c);
           }
         case ContractKind.fullKit:
           if (squad.isNotEmpty &&
               squad.every((m) => m.equipped.length >= kGearSlots) &&
               !rec.scraps) {
-            c.progress += 1;
+            countRun(c);
           }
         case ContractKind.pairRun:
           if (rec.squad.contains(c.memberId) &&
               rec.squad.contains(c.partnerId) &&
               !rec.scraps) {
-            c.progress += 1;
+            countRun(c);
           }
         case ContractKind.intentRuns:
-          if (rec.intent.trim().isNotEmpty && !rec.scraps) c.progress += 1;
+          if (rec.intent.trim().isNotEmpty && !rec.scraps) countRun(c);
       }
       if (c.progress > c.target) c.progress = c.target;
     }

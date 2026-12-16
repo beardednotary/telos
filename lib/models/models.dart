@@ -358,6 +358,11 @@ class ActiveRun {
   final double? caravan;
   final String? caravanDay;
 
+  /// Which round of a work-and-break rhythm this is: 1 unless it went out
+  /// during a break, or soon after one, that followed round [round] - 1.
+  /// Never a streak: it only names where the player is in today's rhythm.
+  final int round;
+
   ActiveRun({
     required this.id,
     required this.sectorId,
@@ -370,6 +375,7 @@ class ActiveRun {
     this.watchingSince,
     this.caravan,
     this.caravanDay,
+    this.round = 1,
   });
 
   DateTime get endsAt => startedAt.add(Duration(minutes: plannedMinutes));
@@ -426,6 +432,7 @@ class ActiveRun {
         'watchingSince': watchingSince?.toIso8601String(),
         'caravan': caravan,
         'caravanDay': caravanDay,
+        if (round > 1) 'round': round,
       };
 
   factory ActiveRun.fromJson(Map<String, dynamic> j) => ActiveRun(
@@ -442,6 +449,7 @@ class ActiveRun {
             : DateTime.parse(j['watchingSince'] as String),
         caravan: (j['caravan'] as num?)?.toDouble(),
         caravanDay: j['caravanDay'] as String?,
+        round: j['round'] as int? ?? 1,
       );
 }
 
@@ -488,6 +496,9 @@ class RunRecord {
   /// The subset of [loot] the caravan handed over.
   final List<String> caravanLoot;
 
+  /// The round of the work-and-break rhythm, as on [ActiveRun.round].
+  final int round;
+
   /// True on the one run that recovered the last of the Spire's records.
   /// Mutable and set by the controller rather than the engine, which stays a
   /// pure resolver and knows nothing about the guild's long arc.
@@ -521,6 +532,7 @@ class RunRecord {
     this.caravan,
     this.caravanLine,
     this.caravanLoot = const [],
+    this.round = 1,
     this.completedSpire = false,
     this.progress,
     this.note,
@@ -553,6 +565,7 @@ class RunRecord {
         'caravan': caravan,
         'caravanLine': caravanLine,
         'caravanLoot': caravanLoot,
+        if (round > 1) 'round': round,
         'completedSpire': completedSpire,
         'progress': progress,
         'note': note,
@@ -586,6 +599,7 @@ class RunRecord {
         caravan: (j['caravan'] as num?)?.toDouble(),
         caravanLine: j['caravanLine'] as String?,
         caravanLoot: (j['caravanLoot'] as List?)?.cast<String>() ?? <String>[],
+        round: j['round'] as int? ?? 1,
         completedSpire: j['completedSpire'] as bool? ?? false,
         progress: j['progress'] as String?,
         note: j['note'] as String?,
@@ -632,6 +646,10 @@ class Contract {
   final int rewardXp;
   int progress;
 
+  /// Scouting minutes not yet worth a run on a contract that counts runs.
+  /// See kScoutMinutesPerContractRun in data/content.dart.
+  double scoutMinutes;
+
   Contract({
     required this.id,
     required this.kind,
@@ -648,6 +666,7 @@ class Contract {
     this.partnerId,
     this.gearDefId,
     this.progress = 0,
+    this.scoutMinutes = 0,
   });
 
   bool get done => progress >= target;
@@ -679,6 +698,7 @@ class Contract {
         'rewardIntel': rewardIntel,
         'rewardXp': rewardXp,
         'progress': progress,
+        if (scoutMinutes > 0) 'scoutMinutes': scoutMinutes,
       };
 
   factory Contract.fromJson(Map<String, dynamic> j) => Contract(
@@ -703,6 +723,7 @@ class Contract {
         rewardIntel: j['rewardIntel'] as int? ?? 0,
         rewardXp: j['rewardXp'] as int? ?? 0,
         progress: j['progress'] as int? ?? 0,
+        scoutMinutes: (j['scoutMinutes'] as num?)?.toDouble() ?? 0,
       );
 }
 

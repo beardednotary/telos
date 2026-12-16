@@ -34,14 +34,14 @@ double progressAfter(GuildState g, PlanSuggestion s) {
 void main() {
   test('only suggests what the time can reach', () {
     final g = veteran();
-    for (final minutes in [10, 15, 25, 40, 60]) {
+    for (final minutes in [5, 10, 15, 25, 40, 60]) {
       final s = suggestPlan(g, minutes)!;
       expect(s.sector.minMinutes, lessThanOrEqualTo(minutes));
       expect(g.sectorUnlocked(s.sector.id), isTrue);
       expect(s.squad.length, inInclusiveRange(1, g.squadSlots));
       expect(s.squad.toSet().length, s.squad.length, reason: 'no doubles');
     }
-    expect(suggestPlan(g, 5), isNull, reason: 'nothing needs under 10');
+    expect(suggestPlan(g, 4), isNull, reason: 'nothing needs under 5');
   });
 
   test('the promise matches the forecast the screen will show', () {

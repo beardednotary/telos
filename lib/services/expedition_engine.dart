@@ -69,10 +69,13 @@ class ExpeditionEngine {
     if (!scraps) {
       final chance = projection.gearChance;
       final rolls = projection.gearAttempts;
+      // The last attempt may be a part one, with that share of the chance.
+      final lastShare = projection.gearRolls - (rolls - 1);
 
       var counter = guild.gearCounter;
       for (var i = 0; i < rolls; i++) {
-        if (rng.nextDouble() < chance) {
+        final p = i == rolls - 1 ? chance * lastShare : chance;
+        if (rng.nextDouble() < p) {
           final defId = _pickLoot(sector, rng, depth, integrity);
           loot.add(Gear('g${counter++}', defId));
         }
@@ -184,6 +187,7 @@ class ExpeditionEngine {
       caravan: run.caravan,
       caravanLine: caravanLine,
       caravanLoot: caravanLoot.map((g) => g.uid).toList(),
+      round: run.round,
     );
 
     return Resolution(record, loot);
@@ -215,8 +219,7 @@ class ExpeditionEngine {
       bonus: bonus,
       depth: depth,
       scraps: scraps,
-      gearAttempts:
-          scraps ? 0 : 1 + (depth >= 1 ? 1 : 0) + (depth >= 1.4 ? 1 : 0),
+      gearRolls: scraps ? 0 : gearRollsFor(depth),
       gearChance: scraps
           ? 0
           : rareChanceFor(
@@ -261,6 +264,20 @@ class ExpeditionEngine {
 
   /// Per-attempt chance of any gear, at the given Integrity. Rarity is
   /// selected separately; the preview never rolls or reveals actual loot.
+  /// Gear-finding attempts for a run that reached [depth]: two at full
+  /// depth, rising in proportion before it, then on to three by 1.4x.
+  ///
+  /// In proportion, so a short run still has a real chance of a find but
+  /// splitting the time never pays: two 10-minute runs have the attempts of
+  /// one 20-minute run, and the longer run's better odds on each. It used to
+  /// be one whole attempt from the sector minimum up, so short runs found
+  /// more per minute than runs just under full depth.
+  static double gearRollsFor(double depth) {
+    if (depth <= 1) return 2 * depth;
+    if (depth <= 1.4) return 2 + (depth - 1) / 0.4;
+    return 3;
+  }
+
   static double rareChanceFor({
     required Sector sector,
     required double minutes,

@@ -51,7 +51,7 @@ PlanSuggestion? suggestPlan(GuildState g, int minutes) {
       f.credits +
       f.alloy * 4.0 +
       f.intel * 6.0 +
-      f.gearAttempts * f.gearChance * 200;
+      f.expectedFinds * 200;
 
   PlanSuggestion? best;
   var bestKey = (-1.0, -1.0);

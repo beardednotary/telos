@@ -8,6 +8,7 @@ import '../data/content.dart';
 import '../models/caravan.dart';
 import '../models/guild_state.dart';
 import '../models/models.dart';
+import '../models/rest_break.dart';
 import '../services/alerts.dart';
 import '../services/contracts.dart';
 import '../services/expedition_engine.dart';
@@ -89,12 +90,15 @@ class GuildController extends ChangeNotifier with WidgetsBindingObserver {
       // while the app was dead.
       await _courtesy(_lockScreen.clear);
     }
+    // A break whose round window closed while the app was away is over.
+    if (_g.restBreak?.phaseAt(DateTime.now()) == null) _g.restBreak = null;
     _noteOpen();
     // The board is always full, so there is never a refresh to remember.
     ContractBoard.refill(_g);
     await _armCaravan();
     _ready = true;
     _syncTicker();
+    _syncBreakTicker();
     notifyListeners();
     await _courtesy(() => _launch.listen(launchPick));
   }
@@ -174,6 +178,7 @@ class GuildController extends ChangeNotifier with WidgetsBindingObserver {
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _ticker?.cancel();
+    _breakTicker?.cancel();
     unawaited(_music.pause(fade: false));
     super.dispose();
   }
@@ -386,6 +391,13 @@ class GuildController extends ChangeNotifier with WidgetsBindingObserver {
 
     final t = DateTime.now();
     final caravan = caravanAt(t);
+    // Sent during a break, or soon after one, it is the next round. The
+    // break is spent either way.
+    final rest = _g.restBreak;
+    final round =
+        rest != null && rest.phaseAt(t) != null ? rest.afterRound + 1 : 1;
+    _g.restBreak = null;
+    if (rest != null) await _courtesy(_alerts.cancelBreakEnd);
     _g.runCounter++;
     final run = _g.active = ActiveRun(
       id: 'r${_g.runCounter}-${t.millisecondsSinceEpoch}',
@@ -397,6 +409,7 @@ class GuildController extends ChangeNotifier with WidgetsBindingObserver {
       watchingSince: t,
       caravan: caravan?.strength,
       caravanDay: caravan?.day,
+      round: round,
     );
     // The run exists once it is saved, and not before: a run only in memory
     // would vanish with the app. If the save fails, the squad is still at
@@ -406,10 +419,12 @@ class GuildController extends ChangeNotifier with WidgetsBindingObserver {
     } catch (_) {
       _g.active = null;
       _g.runCounter--;
+      _g.restBreak = rest;
       rethrow;
     }
     now = t;
     _syncTicker();
+    _syncBreakTicker();
     await _scheduleReturn(run);
     await _showLockScreen(run);
     await _startRunSound(run);
@@ -794,10 +809,12 @@ class GuildController extends ChangeNotifier with WidgetsBindingObserver {
     notifyListeners();
   }
 
-  Future<void> dismissDebrief() async {
+  Future<void> dismissDebrief({bool reviewOk = true}) async {
     final record = _g.pendingDebrief;
     _g.pendingDebrief = null;
-    final askForReview = record != null && _reviewDue(record);
+    // Not when the player is heading straight back out: the prompt would
+    // land on the next run. The milestone stays due for the next report.
+    final askForReview = reviewOk && record != null && _reviewDue(record);
     if (askForReview) _g.reviewPrompts++;
     await _save();
     notifyListeners();
@@ -828,6 +845,119 @@ class GuildController extends ChangeNotifier with WidgetsBindingObserver {
     final last = _g.log.first;
     if (!last.recalled || (last.note ?? '').trim().isEmpty) return null;
     return last;
+  }
+
+  // -- scouts and breaks -------------------------------------------------------
+
+  /// How long a scout is sent out again for from its report.
+  static const keepGoingMinutes = 10;
+
+  /// Whether [r]'s report offers "Keep going": a scout that went its time.
+  bool offersKeepGoing(RunRecord r) =>
+      !r.recalled && !r.scraps && isScoutLength(r.elapsedSeconds / 60);
+
+  /// The break [r]'s report offers, in minutes, or null for none. A scout
+  /// is offered "Keep going" instead: five minutes is not work to rest from.
+  int? breakOffer(RunRecord r) {
+    final prefs = _g.breakPrefs;
+    if (!prefs.on || r.scraps || isScoutLength(r.elapsedSeconds / 60)) {
+      return null;
+    }
+    return prefs.minutesAfter(r.round);
+  }
+
+  /// Leaves the report and sends the same squad, place and intention out
+  /// for [keepGoingMinutes].
+  Future<void> keepGoing() async {
+    final r = _g.pendingDebrief;
+    if (r == null || hasActiveRun) return;
+    await dismissDebrief(reviewOk: false);
+    final present = _g.roster.map((a) => a.id).toSet();
+    final squad = r.squad.where(present.contains).toList();
+    if (squad.isEmpty) return;
+    await startRun(
+      sectorId: r.sectorId,
+      intent: r.intent,
+      squad: squad,
+      minutes: keepGoingMinutes,
+    );
+  }
+
+  /// Leaves the report and starts the break it offered.
+  Future<void> takeBreak() async {
+    final r = _g.pendingDebrief;
+    if (r == null) return;
+    final minutes = breakOffer(r);
+    if (minutes == null) return;
+    final t = DateTime.now();
+    final rest = _g.restBreak = RestBreak(
+      startedAt: t,
+      endsAt: t.add(Duration(minutes: minutes)),
+      afterRound: r.round,
+    );
+    await _courtesy(() => _alerts.scheduleBreakEnd(at: rest.endsAt));
+    _syncBreakTicker();
+    await dismissDebrief();
+  }
+
+  /// The break as it stands now, or null for none. A break whose round
+  /// window has closed reads as none.
+  RestBreak? get restBreak {
+    final rest = _g.restBreak;
+    if (rest == null || rest.phaseAt(DateTime.now()) == null) return null;
+    return rest;
+  }
+
+  /// What "Send them again" sends: the last dispatch, fitted to the guild
+  /// as it is now.
+  Redeploy? get sendAgain {
+    final d = recentDispatches(_g, limit: 1);
+    return d.isEmpty ? null : d.first;
+  }
+
+  Future<void> sendThemAgain() async {
+    final d = sendAgain;
+    if (d == null) return;
+    await redeploy(d);
+  }
+
+  /// Ends the break early, or turns down "Another?". Nothing is lost: the
+  /// next run is simply round one.
+  Future<void> endBreak() async {
+    if (_g.restBreak == null) return;
+    _g.restBreak = null;
+    await _courtesy(_alerts.cancelBreakEnd);
+    _syncBreakTicker();
+    await _save();
+    notifyListeners();
+  }
+
+  Future<void> setBreakPrefs(BreakPrefs prefs) async {
+    _g.breakPrefs = prefs;
+    await _save();
+    notifyListeners();
+  }
+
+  Timer? _breakTicker;
+
+  /// Camp's break card counts down, then turns into "Another?", then goes.
+  /// One rebuild a second while a break is on; the run ticker covers runs.
+  void _syncBreakTicker() {
+    if (restBreak == null) {
+      _breakTicker?.cancel();
+      _breakTicker = null;
+      return;
+    }
+    _breakTicker ??= Timer.periodic(const Duration(seconds: 1), (_) {
+      now = DateTime.now();
+      if (restBreak == null) {
+        _g.restBreak = null;
+        _breakTicker?.cancel();
+        _breakTicker = null;
+        unawaited(_save());
+      }
+      notifyListeners();
+    });
   }
 
   // -- run sound ---------------------------------------------------------------

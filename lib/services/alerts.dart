@@ -12,6 +12,10 @@ import '../models/caravan.dart';
 /// The one addition is the caravan, and only for a player who has scheduled
 /// it: a notice when it reaches the gate and one when it leaves, at the time
 /// they chose themselves. See models/caravan.dart.
+///
+/// And a break the player takes from the report ends with one notice, so
+/// they can step away from the phone. It exists only because they asked for
+/// the break. See models/rest_break.dart.
 abstract class Alerts {
   Future<void> init();
 
@@ -30,6 +34,11 @@ abstract class Alerts {
   /// Replaces every pending caravan notice with [notices]. An empty list
   /// clears them.
   Future<void> scheduleCaravan(List<CaravanNotice> notices);
+
+  /// The one notice at the end of a break the player chose.
+  Future<void> scheduleBreakEnd({required DateTime at});
+
+  Future<void> cancelBreakEnd();
 }
 
 /// Used in tests and on platforms without notification support.
@@ -52,6 +61,12 @@ class NoopAlerts implements Alerts {
 
   @override
   Future<void> scheduleCaravan(List<CaravanNotice> notices) async {}
+
+  @override
+  Future<void> scheduleBreakEnd({required DateTime at}) async {}
+
+  @override
+  Future<void> cancelBreakEnd() async {}
 }
 
 class LocalAlerts implements Alerts {
@@ -69,6 +84,9 @@ class LocalAlerts implements Alerts {
   static const int _caravanBase = 100;
   static const int _caravanSlots = 32;
   static const String _caravanChannelId = 'telos.caravan';
+
+  static const int _breakId = 2;
+  static const String _breakChannelId = 'telos.break';
 
   /// Android and iOS both support this; the desktop/web targets exist only for
   /// previewing, so skip them rather than failing at launch.
@@ -200,5 +218,41 @@ class LocalAlerts implements Alerts {
         ),
       );
     }
+  }
+
+  @override
+  Future<void> scheduleBreakEnd({required DateTime at}) async {
+    if (!_supported) return;
+    await init();
+    await cancelBreakEnd();
+    if (!at.isAfter(DateTime.now())) return;
+    await _plugin.zonedSchedule(
+      id: _breakId,
+      scheduledDate: tz.TZDateTime.from(at, tz.UTC),
+      title: "Break's over",
+      body: 'Your squad is ready when you are.',
+      androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
+      notificationDetails: const NotificationDetails(
+        android: AndroidNotificationDetails(
+          _breakChannelId,
+          'Break over',
+          channelDescription:
+              'Only when you take a break from a report: once, when it ends.',
+          importance: Importance.high,
+          priority: Priority.high,
+        ),
+        iOS: DarwinNotificationDetails(
+          presentAlert: true,
+          presentSound: true,
+          interruptionLevel: InterruptionLevel.timeSensitive,
+        ),
+      ),
+    );
+  }
+
+  @override
+  Future<void> cancelBreakEnd() async {
+    if (!_supported) return;
+    await _plugin.cancel(id: _breakId);
   }
 }

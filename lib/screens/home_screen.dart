@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 
 import '../data/content.dart';
 import '../models/models.dart';
+import '../models/rest_break.dart';
 import '../services/redeploy.dart';
 import '../state/guild_controller.dart';
 import '../theme/telos_theme.dart';
@@ -200,8 +201,13 @@ class _HomeScreenState extends State<HomeScreen> {
                                 style: T.secondary)),
                         const SizedBox(width: 8),
                         Flexible(
-                            child: Text('Ready when you are.',
-                                style: T.secondary, textAlign: TextAlign.end)),
+                            child: Text(
+                                c.restBreak?.phaseAt(c.now) ==
+                                        BreakPhase.resting
+                                    ? 'Resting.'
+                                    : 'Ready when you are.',
+                                style: T.secondary,
+                                textAlign: TextAlign.end)),
                       ]),
                     ),
                   ]),
@@ -417,20 +423,32 @@ class _HomeScreenState extends State<HomeScreen> {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  CampButton(
-                    key: const Key('camp-dispatch'),
-                    label: 'Plan an expedition',
-                    primary: true,
-                    onPressed: () => _visit(const DispatchScreen()),
-                  ),
-                  if (repeats.isNotEmpty) ...[
-                    const SizedBox(height: 8),
+                  if (c.restBreak case final rest?)
+                    _BreakPanel(
+                      rest: rest,
+                      sending: _sending,
+                      onSend: c.sendAgain == null
+                          ? null
+                          : () => _repeat(c.sendAgain!),
+                      onPlan: () => _visit(const DispatchScreen()),
+                    )
+                  else ...[
                     CampButton(
-                      key: const Key('camp-repeat'),
-                      label:
-                          'Repeat ${repeats.first.minutes} min · ${fieldName(sectorById(repeats.first.sectorId).name)}',
-                      onPressed: _sending ? null : () => _repeat(repeats.first),
+                      key: const Key('camp-dispatch'),
+                      label: 'Plan an expedition',
+                      primary: true,
+                      onPressed: () => _visit(const DispatchScreen()),
                     ),
+                    if (repeats.isNotEmpty) ...[
+                      const SizedBox(height: 8),
+                      CampButton(
+                        key: const Key('camp-repeat'),
+                        label:
+                            'Repeat ${repeats.first.minutes} min · ${fieldName(sectorById(repeats.first.sectorId).name)}',
+                        onPressed:
+                            _sending ? null : () => _repeat(repeats.first),
+                      ),
+                    ],
                   ],
                 ],
               ),
@@ -438,6 +456,93 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
         ]),
       ),
+    );
+  }
+}
+
+/// A break the player took from a report: the countdown and "Send them
+/// again" while it is on, then "Another?" until the round window closes.
+class _BreakPanel extends StatelessWidget {
+  const _BreakPanel({
+    required this.rest,
+    required this.sending,
+    required this.onSend,
+    required this.onPlan,
+  });
+  final RestBreak rest;
+  final bool sending;
+  final VoidCallback? onSend;
+  final VoidCallback onPlan;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.watch<GuildController>();
+    final prefs = c.g.breakPrefs;
+    final resting = rest.phaseAt(c.now) == BreakPhase.resting;
+    final left = rest.endsAt.difference(c.now);
+    String two(int n) => n.toString().padLeft(2, '0');
+    final clock = '${two(left.inMinutes)}:${two(left.inSeconds % 60)}';
+    final next = prefs.showRound(rest.afterRound + 1);
+    final again = c.sendAgain;
+    return Column(
+      key: const Key('break-panel'),
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(children: [
+          Expanded(
+            child: Text(
+                resting
+                    ? (prefs.longAfter(rest.afterRound)
+                        ? 'LONG BREAK'
+                        : 'BREAK')
+                    : "BREAK'S OVER",
+                style: T.label.copyWith(color: T.amber)),
+          ),
+          if (resting)
+            Semantics(
+              label:
+                  '${left.inMinutes} minutes and ${left.inSeconds % 60} seconds of break left',
+              child: ExcludeSemantics(
+                child:
+                    Text(clock, key: const Key('break-clock'), style: T.title),
+              ),
+            ),
+        ]),
+        const SizedBox(height: 4),
+        Text(
+            resting
+                ? 'Step away from the screen. Round $next of ${prefs.rounds} is ready whenever you are.'
+                : 'Another? Round $next of ${prefs.rounds}.',
+            style: T.secondary),
+        const SizedBox(height: 12),
+        CampButton(
+          key: const Key('send-again'),
+          label: again == null
+              ? 'Send them again'
+              : 'Send them again · ${again.minutes} min · ${fieldName(sectorById(again.sectorId).name)}',
+          primary: true,
+          onPressed: sending ? null : onSend,
+        ),
+        const SizedBox(height: 8),
+        Row(children: [
+          Expanded(
+            child: CampButton(
+              key: const Key('break-plan'),
+              label: 'Plan another',
+              onPressed: onPlan,
+            ),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: CampButton(
+              key: const Key('end-break'),
+              label: resting ? 'End break' : 'Not now',
+              onPressed: c.endBreak,
+            ),
+          ),
+        ]),
+      ],
     );
   }
 }

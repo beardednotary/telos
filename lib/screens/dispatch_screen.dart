@@ -153,6 +153,15 @@ class _DispatchScreenState extends State<DispatchScreen> {
   static final _shortest = kSectors.map((s) => s.minMinutes).reduce(min);
   static const _longest = 180;
 
+  /// How many gear-finding attempts a run gets, in words: whole numbers
+  /// as they are, part attempts to one decimal ("1.6 gear attempts").
+  String _attempts(double rolls, {bool short = false}) {
+    final noun = short ? 'gear' : 'gear-finding';
+    final whole = (rolls - rolls.round()).abs() < 0.05;
+    final n = whole ? '${rolls.round()}' : rolls.toStringAsFixed(1);
+    return '$n $noun ${n == '1' ? 'attempt' : 'attempts'}';
+  }
+
   Future<void> _custom() async {
     var value = _minutes.clamp(_shortest, _longest).toDouble();
     final picked = await showModalBottomSheet<int>(
@@ -411,7 +420,7 @@ class _DispatchScreenState extends State<DispatchScreen> {
                       intel: forecast.intel),
                   const SizedBox(height: 12),
                   Text(
-                      '${(forecast.depth * 100).round()}% depth · ${forecast.gearAttempts} gear-finding ${forecast.gearAttempts == 1 ? 'attempt' : 'attempts'}',
+                      '${(forecast.depth * 100).round()}% depth · ${_attempts(forecast.gearRolls)}',
                       style: T.secondary),
                   TextButton(
                     onPressed: () => showModalBottomSheet<void>(
@@ -436,6 +445,7 @@ class _DispatchScreenState extends State<DispatchScreen> {
                             const SizedBox(height: 16),
                             Text(
                                 '${(forecast.gearChance * 100).round()}% chance per attempt of finding any gear. '
+                                'Attempts grow with the run: 2 at full depth and 3 by 140%. A part attempt has that share of the chance, so shorter runs still find gear and longer ones find more. '
                                 'Rarity is rolled separately. Nothing is guaranteed or revealed in advance.',
                                 style: T.body),
                             const SizedBox(height: 16),
@@ -453,7 +463,7 @@ class _DispatchScreenState extends State<DispatchScreen> {
             else
               Text(
                   sector == null
-                      ? 'The nearest sector needs at least 10 minutes. Your custom duration stays selected.'
+                      ? 'The nearest sector needs at least $_shortest minutes. Your custom duration stays selected.'
                       : 'Choose a squad to see what this plan can bring back.',
                   style: T.secondary),
             const SizedBox(height: 16),
@@ -540,7 +550,7 @@ class _DispatchScreenState extends State<DispatchScreen> {
                 padding: const EdgeInsets.only(top: 6),
                 child: Text(
                     '${forecast.credits} credits · ${forecast.alloy} alloy · ${forecast.intel} intel\n'
-                    '${forecast.gearAttempts} gear attempts',
+                    '${_attempts(forecast.gearRolls, short: true)}',
                     style: T.secondary),
               ),
           ]),
