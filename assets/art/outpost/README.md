@@ -7,9 +7,10 @@ Tier 1 is `assets/art/camp.webp`. The tiers and their focus hours are in
 
 Each is exported at 1290 x 860 (3:2), WebP quality 86, from a 1536 x 1024
 master, by `docs/design/outpost-tiers/export.py`. Keep each under about
-240 KB. The camp screen crops them to a band around 2.4:1 with
-`Alignment(0, .15)`, as it does the camp painting, so every tier keeps the
-camp's viewpoint and the figures in the same place.
+240 KB. The camp screen crops them to a band around 2.4:1, at
+`Alignment(0, .15)` like the camp painting. Tiers 4 and 5 use
+`Alignment(0, -.1)` so the guild hall's roof shows; each tier's value is
+`focusY` in `outpost_tier.dart`.
 
 Until a tier's painting is here, `CampPainting` shows the tier 1 camp. The
 brief for the paintings is `docs/design/outpost-tiers/prompts.md`.

@@ -81,7 +81,7 @@ void main() {
       for (final t in kOutpostTiers) {
         expect(File(t.asset).existsSync(), isTrue, reason: t.asset);
       }
-    }, skip: 'Waiting for the paintings: docs/design/outpost-tiers/prompts.md');
+    });
   });
 
   group('saves', () {

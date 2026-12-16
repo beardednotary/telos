@@ -11,7 +11,8 @@
 library;
 
 class OutpostTier {
-  const OutpostTier(this.number, this.hours, this.name, this.scene);
+  const OutpostTier(this.number, this.hours, this.name, this.scene,
+      {this.focusY = .15});
 
   /// 1 to 5.
   final int number;
@@ -22,6 +23,12 @@ class OutpostTier {
 
   /// What has been built, as the report says it.
   final String scene;
+
+  /// Where the camp screen's wide crop sits on the painting, as an
+  /// Alignment y (-1 top, 1 bottom). From the guild hall on, the tallest
+  /// building stands above the camp's usual band, so the crop moves up to
+  /// show its roof and windows, at the cost of the figures' boots.
+  final double focusY;
 
   /// Tier 1 is the camp painting the app has always had.
   String get asset => number == 1
@@ -36,9 +43,11 @@ const kOutpostTiers = [
   OutpostTier(3, 15, 'Workshop',
       'A timber forge shed with smoke rising, a workbench, stacked timber and a cart.'),
   OutpostTier(4, 40, 'Guild hall',
-      "A timber hall with the archive shelves through its door, and the guild's banner over it."),
+      "A timber hall with the archive shelves through its door, and the guild's banner over it.",
+      focusY: -.1),
   OutpostTier(5, 100, 'Fortified outpost',
-      'A palisade and a watchtower, lit windows, and a yard full of work.'),
+      'A palisade and a watchtower, lit windows, and a yard full of work.',
+      focusY: -.1),
 ];
 
 OutpostTier outpostTierFor(int focusMinutes) =>

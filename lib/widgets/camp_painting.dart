@@ -19,23 +19,20 @@ class CampPainting extends StatelessWidget {
   final double height;
   final double width;
 
-  /// Every tier is painted from the same viewpoint, so one framing fits.
-  static const alignment = Alignment(0, .15);
-
   @override
   Widget build(BuildContext context) => Image.asset(
         tier.asset,
         height: height,
         width: width,
         fit: BoxFit.cover,
-        alignment: alignment,
+        alignment: Alignment(0, tier.focusY),
         excludeFromSemantics: true,
         errorBuilder: (context, _, __) => Image.asset(
           kOutpostTiers.first.asset,
           height: height,
           width: width,
           fit: BoxFit.cover,
-          alignment: alignment,
+          alignment: Alignment(0, kOutpostTiers.first.focusY),
           excludeFromSemantics: true,
         ),
       );
