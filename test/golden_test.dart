@@ -508,7 +508,7 @@ void main() {
           loot: const []),
     ]);
     c.g.vault.add(Gear('retained', 'deep_lamp'));
-    await t.pumpWidget(_phone(c, const LogScreen()));
+    await t.pumpWidget(_phone(c, LogScreen(today: DateTime(2026, 10, 15))));
     await t.pumpAndSettle();
     await expectLater(
         find.byType(MaterialApp), matchesGoldenFile('goldens/field-log.png'));
@@ -522,6 +522,36 @@ void main() {
     await t.pumpAndSettle();
     await expectLater(find.byType(MaterialApp),
         matchesGoldenFile('goldens/field-log-empty.png'));
+  });
+
+  testWidgets('field log, a busy week', (t) async {
+    await frame(t);
+    t.view.physicalSize = const Size(390, 1200);
+    final c = await establishedCamp();
+    // Thursday 17 December 2026; the default locale's week starts on Sunday.
+    RunRecord on(int day, int hour, int minutes, String intent) =>
+        archiveRecord(
+          id: 'w$day-$hour',
+          startedAt: DateTime(2026, 12, day, hour),
+          minutes: minutes,
+          sector: 'mosswood',
+          intent: intent,
+          loot: const [],
+        );
+    c.g.log.addAll([
+      on(17, 9, 25, 'Chapter two'),
+      on(16, 14, 50, 'Chapter two'),
+      on(16, 9, 25, 'Inbox and invoices'),
+      on(15, 10, 90, 'Quarterly taxes'),
+      on(14, 8, 5, ''),
+      on(14, 7, 25, 'Chapter two'),
+      on(13, 20, 15, 'Inbox and invoices'),
+      on(9, 9, 45, 'Last week'),
+    ]);
+    await t.pumpWidget(_phone(c, LogScreen(today: DateTime(2026, 12, 17, 12))));
+    await t.pumpAndSettle();
+    await expectLater(find.byType(MaterialApp),
+        matchesGoldenFile('goldens/field-log-week.png'));
   });
 
   testWidgets('standing orders and claim review', (t) async {
